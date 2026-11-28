@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Transformers Nano-Particles & Heart Control</title>
+  <title>Transformers Real Nano-Particles & Gesture Control</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -21,7 +21,7 @@
       width: 100%;
       height: 100%;
     }
-    /* Hidden video element so mobile browsers keep decoding frames without showing preview */
+    /* Hidden camera feed (no preview box) */
     #webcam {
       position: fixed;
       top: 0;
@@ -45,7 +45,6 @@
       pointer-events: none;
       width: 92%;
     }
-    /* Dedicated Camera Access Status Line */
     #cam-access-line {
       display: inline-flex;
       align-items: center;
@@ -89,8 +88,8 @@
       50% { transform: scale(1.35); opacity: 0.55; }
     }
     #mode-badge {
-      background: rgba(14, 6, 20, 0.75);
-      border: 1px solid rgba(255, 72, 168, 0.4);
+      background: rgba(14, 6, 20, 0.78);
+      border: 1px solid rgba(255, 72, 168, 0.42);
       backdrop-filter: blur(8px);
       padding: 5px 14px;
       border-radius: 999px;
@@ -101,8 +100,8 @@
     }
     #status-text {
       font-size: 11px;
-      color: rgba(230, 240, 255, 0.82);
-      background: rgba(0, 0, 0, 0.45);
+      color: rgba(230, 240, 255, 0.85);
+      background: rgba(0, 0, 0, 0.48);
       padding: 3px 10px;
       border-radius: 8px;
       text-align: center;
@@ -119,11 +118,11 @@
       align-items: center;
       gap: 10px;
       width: 94%;
-      max-width: 460px;
+      max-width: 480px;
     }
     .btn-row {
       display: flex;
-      gap: 7px;
+      gap: 6px;
       flex-wrap: wrap;
       justify-content: center;
     }
@@ -132,8 +131,8 @@
       color: #ffe3f1;
       border: 1px solid rgba(255, 90, 175, 0.35);
       border-radius: 10px;
-      padding: 8px 11px;
-      font-size: 11.5px;
+      padding: 7px 10px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
       backdrop-filter: blur(8px);
@@ -169,7 +168,7 @@
 <body>
   <div id="canvas-container"></div>
 
-  <!-- Hidden camera feed (no side preview box) -->
+  <!-- Hidden camera feed (no preview box) -->
   <video id="webcam" playsinline autoplay muted></video>
 
   <div id="hud-top">
@@ -177,18 +176,18 @@
       <span class="dot"></span>
       <span id="cam-access-text">Camera access nahi hai</span>
     </div>
-    <div id="mode-badge">Mode: Nano Flow</div>
-    <div id="status-text">Screen touch karo ya Start Hand Camera dabao</div>
+    <div id="mode-badge">Mode: Slow Free Drift</div>
+    <div id="status-text">Koi gesture nahi — slow free movement active</div>
   </div>
 
   <div id="controls">
     <button id="cam-btn">Start Hand Camera</button>
     <div class="btn-row">
-      <button class="mode-btn active" data-mode="STREAM">Nano Flow</button>
+      <button class="mode-btn active" data-mode="IDLE">Slow Drift</button>
+      <button class="mode-btn" data-mode="WAVE">Wave 🌊</button>
       <button class="mode-btn" data-mode="HEART_FORM">Red Heart ❤️</button>
       <button class="mode-btn" data-mode="BURST">Nova Core</button>
-      <button class="mode-btn" data-mode="STORM">Transformium</button>
-      <button class="mode-btn" data-mode="PORTAL">Cyber Ring</button>
+      <button class="mode-btn" data-mode="STORM">Storm</button>
     </div>
   </div>
 
@@ -197,23 +196,41 @@
 
   <script>
     // ==========================================
-    // 1. SCENE & RENDERER SETUP
+    // 1. SCENE, LIGHTING & RENDERER SETUP
     // ==========================================
     const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    const PARTICLE_COUNT = isMobile ? 3200 : 6500;
+    const PARTICLE_COUNT = isMobile ? 1300 : 2600;
 
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x010307, 0.012);
+    scene.fog = new THREE.FogExp2(0x02050b, 0.011);
 
-    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 200);
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 200);
     camera.position.set(0, 0, 24);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-    renderer.setClearColor(0x010307, 1);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x02050b, 1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
+
+    // Real 3D metallic PBR lighting so nano-shards look like physical Transformium metal
+    const ambientLight = new THREE.AmbientLight(0x3a4a66, 1.35);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+    keyLight.position.set(12, 16, 18);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.PointLight(0x00e5ff, 3.2, 55);
+    rimLight.position.set(-12, -8, 12);
+    scene.add(rimLight);
+
+    const warmLight = new THREE.PointLight(0xff4d6d, 2.6, 50);
+    warmLight.position.set(10, -10, 10);
+    scene.add(warmLight);
 
     function getVisibleBounds() {
       const vFov = THREE.MathUtils.degToRad(camera.fov);
@@ -224,100 +241,99 @@
     let bounds = getVisibleBounds();
 
     // ==========================================
-    // 2. TRANSFORMERS NANO-PARTICLE SYSTEM
+    // 2. REAL 3D METALLIC NANO-SHARD MESHES
     // ==========================================
-    const geom = new THREE.BufferGeometry();
-    const positions = new Float32Array(PARTICLE_COUNT * 3);
+    // Beveled metallic diamond/octahedron nano-shard geometry (real 3D facets, not flat sprites)
+    const nanoGeom = new THREE.OctahedronGeometry(0.19, 0);
+    nanoGeom.scale(1.35, 0.42, 0.85);
+
+    const nanoMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      metalness: 0.86,
+      roughness: 0.22,
+      emissive: new THREE.Color(0x111827),
+      emissiveIntensity: 0.35
+    });
+
+    const nanoMesh = new THREE.InstancedMesh(nanoGeom, nanoMat, PARTICLE_COUNT);
+    nanoMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    scene.add(nanoMesh);
+
+    // Subtle background depth dust
+    const dustCount = 180;
+    const dustPos = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i++) {
+      dustPos[i * 3]     = (Math.random() - 0.5) * 80;
+      dustPos[i * 3 + 1] = (Math.random() - 0.5) * 65;
+      dustPos[i * 3 + 2] = -18 - Math.random() * 42;
+    }
+    const dustGeom = new THREE.BufferGeometry();
+    dustGeom.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    const dustPoints = new THREE.Points(
+      dustGeom,
+      new THREE.PointsMaterial({ color: 0x8bb8e8, size: 0.12, transparent: true, opacity: 0.28 })
+    );
+    scene.add(dustPoints);
+
+    // ==========================================
+    // 3. PHYSICS & PER-PARTICLE ARRAYS
+    // ==========================================
+    const posX = new Float32Array(PARTICLE_COUNT);
+    const posY = new Float32Array(PARTICLE_COUNT);
+    const posZ = new Float32Array(PARTICLE_COUNT);
     const velX = new Float32Array(PARTICLE_COUNT);
     const velY = new Float32Array(PARTICLE_COUNT);
     const velZ = new Float32Array(PARTICLE_COUNT);
+    const rotX = new Float32Array(PARTICLE_COUNT);
+    const rotY = new Float32Array(PARTICLE_COUNT);
+    const rotZ = new Float32Array(PARTICLE_COUNT);
+
+    // Slow random free-drift anchor & phase per particle
+    const driftX = new Float32Array(PARTICLE_COUNT);
+    const driftY = new Float32Array(PARTICLE_COUNT);
+    const driftZ = new Float32Array(PARTICLE_COUNT);
     const seedA = new Float32Array(PARTICLE_COUNT);
     const seedB = new Float32Array(PARTICLE_COUNT);
     const seedC = new Float32Array(PARTICLE_COUNT);
-    const colors = new Float32Array(PARTICLE_COUNT * 3);
+    const baseScale = new Float32Array(PARTICLE_COUNT);
+
+    const tempColor = new THREE.Color();
 
     for (let i = 0; i < PARTICLE_COUNT; i++) {
-      positions[i * 3]     = (Math.random() - 0.5) * bounds.width * 1.4;
-      positions[i * 3 + 1] = (Math.random() - 0.5) * bounds.height * 1.4;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 14;
+      posX[i] = (Math.random() - 0.5) * bounds.width * 1.1;
+      posY[i] = (Math.random() - 0.5) * bounds.height * 1.1;
+      posZ[i] = (Math.random() - 0.5) * 14;
+
+      driftX[i] = (Math.random() - 0.5) * bounds.width * 0.95;
+      driftY[i] = (Math.random() - 0.5) * bounds.height * 0.95;
+      driftZ[i] = (Math.random() - 0.5) * 12;
+
+      rotX[i] = Math.random() * Math.PI * 2;
+      rotY[i] = Math.random() * Math.PI * 2;
+      rotZ[i] = Math.random() * Math.PI * 2;
 
       seedA[i] = Math.random() * Math.PI * 2;
       seedB[i] = Math.random();
       seedC[i] = Math.random();
+      baseScale[i] = 0.65 + Math.random() * 0.85;
 
-      colors[i * 3] = 0.0;
-      colors[i * 3 + 1] = 0.9;
-      colors[i * 3 + 2] = 0.8;
+      tempColor.setHSL(0.52 + Math.random() * 0.15, 0.75, 0.55);
+      nanoMesh.setColorAt(i, tempColor);
     }
-
-    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-    // Metallic Transformium Nano-Cube / Spark Texture
-    function createNanoCubeTexture() {
-      const size = 32;
-      const c = document.createElement('canvas');
-      c.width = size;
-      c.height = size;
-      const ctx = c.getContext('2d');
-      const mid = size / 2;
-
-      const glow = ctx.createRadialGradient(mid, mid, 1, mid, mid, mid);
-      glow.addColorStop(0, 'rgba(255, 255, 255, 1)');
-      glow.addColorStop(0.35, 'rgba(255, 255, 255, 0.8)');
-      glow.addColorStop(0.7, 'rgba(255, 255, 255, 0.18)');
-      glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, size, size);
-
-      // Sharp diamond/cube core for Transformers nano-metal feel
-      ctx.save();
-      ctx.translate(mid, mid);
-      ctx.rotate(Math.PI / 4);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-5, -5, 10, 10);
-      ctx.restore();
-
-      return new THREE.CanvasTexture(c);
-    }
-
-    const particleMat = new THREE.PointsMaterial({
-      size: isMobile ? 0.52 : 0.44,
-      map: createNanoCubeTexture(),
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.95,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    });
-
-    const particles = new THREE.Points(geom, particleMat);
-    scene.add(particles);
-
-    const tempColor = new THREE.Color();
-
-    // ==========================================
-    // 3. BACKGROUND STARS
-    // ==========================================
-    const starCount = 220;
-    const starPos = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount; i++) {
-      starPos[i * 3] = (Math.random() - 0.5) * 85;
-      starPos[i * 3 + 1] = (Math.random() - 0.5) * 70;
-      starPos[i * 3 + 2] = -20 - Math.random() * 40;
-    }
-    const starGeom = new THREE.BufferGeometry();
-    starGeom.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    const stars = new THREE.Points(
-      starGeom,
-      new THREE.PointsMaterial({ color: 0x99ccff, size: 0.14, transparent: true, opacity: 0.35 })
-    );
-    scene.add(stars);
+    nanoMesh.instanceColor.needsUpdate = true;
 
     // ==========================================
     // 4. STATE, UI & TOUCH CONTROLS
     // ==========================================
-    let currentMode = 'STREAM';
+    // Modes: 'IDLE' (no gesture -> slow free random movement)
+    //        'WAVE' (hand waving -> ocean/energy wave)
+    //        'HEART_FORM' (finger heart / love sign -> pulsing red heart)
+    //        'BURST' (open palm -> nova sphere)
+    //        'STORM' (closed fist -> vortex storm)
+    let currentMode = 'IDLE';
+    let gestureActive = false;
+    let speedMultiplier = 0.25; // 0.25x slow when IDLE, 1.0x normal when gesture is showing
+
     const target = new THREE.Vector3(0, 0, 0);
     const smoothTarget = new THREE.Vector3(0, 0, 0);
 
@@ -328,11 +344,11 @@
     const modeButtons = document.querySelectorAll('.mode-btn');
 
     const modeLabels = {
-      STREAM: 'Mode: Nano Flow (1 Finger)',
-      HEART_FORM: 'Mode: Red Heart ❤️ (Finger Heart / 🤟)',
-      BURST: 'Mode: Nova Core (Open Palm)',
-      STORM: 'Mode: Transformium Storm (Closed Fist)',
-      PORTAL: 'Mode: Cyber Ring (2 Fingers ✌️)'
+      IDLE: 'Mode: Slow Free Drift (No Gesture)',
+      WAVE: 'Mode: Wave 🌊 (Normal Speed)',
+      HEART_FORM: 'Mode: Red Heart ❤️ (Normal Speed)',
+      BURST: 'Mode: Nova Core (Normal Speed)',
+      STORM: 'Mode: Storm Vortex (Normal Speed)'
     };
 
     function updateCameraAccessUI(isOn) {
@@ -347,23 +363,26 @@
       }
     }
 
-    function setMode(mode) {
-      if (currentMode === mode) return;
+    function applyMode(mode, isFromGesture) {
       currentMode = mode;
-      modeBadge.textContent = modeLabels[mode];
+      gestureActive = Boolean(isFromGesture);
+      modeBadge.textContent = modeLabels[mode] || mode;
       modeButtons.forEach(btn => {
         btn.classList.toggle('active', btn.dataset.mode === mode);
       });
     }
 
     modeButtons.forEach(btn => {
-      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+      btn.addEventListener('click', () => {
+        const m = btn.dataset.mode;
+        applyMode(m, m !== 'IDLE');
+      });
     });
 
     function updatePointer(clientX, clientY) {
       const nx = (clientX / window.innerWidth) - 0.5;
       const ny = 0.5 - (clientY / window.innerHeight);
-      target.set(nx * bounds.width * 0.9, ny * bounds.height * 0.9, 0);
+      target.set(nx * bounds.width * 0.85, ny * bounds.height * 0.85, 0);
     }
 
     let cameraActive = false;
@@ -377,7 +396,7 @@
     }, { passive: true });
 
     // ==========================================
-    // 5. MEDIAPIPE HAND TRACKING (NO PREVIEW BOX)
+    // 5. HAND TRACKING + WAVE & HEART GESTURES
     // ==========================================
     const camBtn = document.getElementById('cam-btn');
     const videoEl = document.getElementById('webcam');
@@ -388,14 +407,46 @@
     let lastDetectTime = 0;
     let lastTimestampSent = 0;
 
-    let pendingGesture = 'STREAM';
-    let gestureStreak = 0;
+    let pendingMode = 'IDLE';
+    let pendingGestureFlag = false;
+    let modeStreak = 0;
+
+    // Track horizontal/vertical hand motion for WAVE gesture
+    const palmHistory = [];
+    let lastHandSeenTime = 0;
 
     function dist2D(a, b) {
       return Math.hypot(a.x - b.x, a.y - b.y);
     }
 
-    function detectGesture(lm) {
+    function isWaveMotion(palmX, palmY, now) {
+      palmHistory.push({ x: palmX, y: palmY, t: now });
+      while (palmHistory.length > 0 && (now - palmHistory[0].t) > 950) {
+        palmHistory.shift();
+      }
+      if (palmHistory.length < 5) return false;
+
+      let minX = 1, maxX = 0, minY = 1, maxY = 0, flips = 0, lastDir = 0;
+      for (let i = 1; i < palmHistory.length; i++) {
+        const dx = palmHistory[i].x - palmHistory[i - 1].x;
+        const dy = palmHistory[i].y - palmHistory[i - 1].y;
+        minX = Math.min(minX, palmHistory[i].x);
+        maxX = Math.max(maxX, palmHistory[i].x);
+        minY = Math.min(minY, palmHistory[i].y);
+        maxY = Math.max(maxY, palmHistory[i].y);
+
+        if (Math.abs(dx) > 0.018) {
+          const dir = Math.sign(dx);
+          if (lastDir !== 0 && dir !== lastDir) flips++;
+          lastDir = dir;
+        }
+      }
+      const spanX = maxX - minX;
+      const spanY = maxY - minY;
+      return (spanX > 0.16 && flips >= 2) || (spanX > 0.24 && spanY < 0.14);
+    }
+
+    function detectHandGesture(lm, now) {
       const wrist = lm[0];
       const thumbTip = lm[4];
       const indexTip = lm[8];
@@ -412,36 +463,34 @@
       const isPinkyUp  = dist2D(wrist, pinkyTip)  > dist2D(wrist, lm[18]) * 1.09 && dist2D(wrist, pinkyTip)  > dist2D(wrist, lm[17]) * 1.18;
       const isThumbOut = dist2D(lm[17], thumbTip) > dist2D(lm[17], lm[2]) * 1.15;
 
-      // 1. I Love You sign (🤟): Index + Pinky + Thumb out, Middle & Ring curled
+      // 1. Heart gesture (Korean finger heart or I Love You sign) -> Red Heart ❤️
       const isLoveSign = isIndexUp && isPinkyUp && !isMiddleUp && !isRingUp && isThumbOut;
-
-      // 2. Korean Finger Heart / Pinch Heart: Thumb tip & Index tip close, Index raised above knuckle, other 3 curled
       const indexAboveKnuckle = dist2D(wrist, indexTip) > dist2D(wrist, lm[5]) * 1.04;
       const isFingerHeart = (dThumbIndex < 0.42) && indexAboveKnuckle && !isMiddleUp && !isRingUp && !isPinkyUp;
 
       if (isLoveSign || isFingerHeart) {
-        return { gesture: 'HEART_FORM', label: 'Red Heart ❤️' };
+        return { mode: 'HEART_FORM', hasGesture: true, info: 'Heart Gesture ❤️ (Normal Speed)' };
       }
 
-      // 3. Peace Sign (✌️): Index + Middle up, Ring & Pinky down
-      if (isIndexUp && isMiddleUp && !isRingUp && !isPinkyUp) {
-        return { gesture: 'PORTAL', label: 'Cyber Ring ✌️' };
+      // 2. Wave gesture -> Dynamic Wave 🌊
+      if (isWaveMotion(lm[9].x, lm[9].y, now)) {
+        return { mode: 'WAVE', hasGesture: true, info: 'Wave Gesture 🌊 (Normal Speed)' };
       }
 
       const upCount = [isIndexUp, isMiddleUp, isRingUp, isPinkyUp].filter(Boolean).length;
 
-      // 4. Open Palm (4-5 fingers up)
-      if (upCount >= 4) {
-        return { gesture: 'BURST', label: 'Nova Core 🖐️' };
-      }
-
-      // 5. Closed Fist (0 fingers up)
+      // 3. Closed Fist -> Storm Vortex
       if (upCount === 0) {
-        return { gesture: 'STORM', label: 'Transformium Storm ✊' };
+        return { mode: 'STORM', hasGesture: true, info: 'Fist Gesture ✊ (Normal Speed)' };
       }
 
-      // 6. Default 1 finger / free move
-      return { gesture: 'STREAM', label: 'Nano Flow ☝️' };
+      // 4. Open Palm held steady -> Nova Core
+      if (upCount >= 4) {
+        return { mode: 'BURST', hasGesture: true, info: 'Palm Gesture 🖐️ (Normal Speed)' };
+      }
+
+      // 5. No clear gesture -> Slow free movement
+      return { mode: 'IDLE', hasGesture: false, info: 'Koi gesture nahi — slow free movement' };
     }
 
     async function loadHandModel() {
@@ -497,7 +546,6 @@
           audio: false
         });
 
-        // If OS/user revokes camera externally, auto-update status to "Camera access nahi hai"
         mediaStream.getVideoTracks().forEach(track => {
           track.onended = () => stopCamera();
         });
@@ -520,9 +568,10 @@
 
         cameraActive = true;
         lastVideoTime = -1;
+        lastHandSeenTime = performance.now();
         camBtn.textContent = 'Stop Camera';
         camBtn.classList.add('running');
-        statusText.textContent = 'Ready! Finger Heart / 🤟 / Fist / Palm / ✌️ try karo';
+        statusText.textContent = 'Koi gesture nahi — slow free movement active';
       } catch (err) {
         stopCamera();
         statusText.textContent = 'Camera permission denied ya error: ' + (err.message || err.name);
@@ -533,21 +582,37 @@
 
     function stopCamera() {
       cameraActive = false;
+      palmHistory.length = 0;
       if (mediaStream) {
         mediaStream.getTracks().forEach(t => t.stop());
         mediaStream = null;
       }
       videoEl.srcObject = null;
       updateCameraAccessUI(false);
+      applyMode('IDLE', false);
       camBtn.textContent = 'Start Hand Camera';
       camBtn.classList.remove('running');
-      statusText.textContent = 'Touch Mode active hai';
+      statusText.textContent = 'Koi gesture nahi — slow free movement active';
     }
 
     camBtn.addEventListener('click', () => {
       if (cameraActive) stopCamera();
       else startCamera();
     });
+
+    function commitDetectedMode(nextMode, hasGesture) {
+      if (nextMode === pendingMode && hasGesture === pendingGestureFlag) {
+        modeStreak++;
+        const requiredFrames = nextMode === 'IDLE' ? 6 : 2;
+        if (modeStreak >= requiredFrames) {
+          applyMode(nextMode, hasGesture);
+        }
+      } else {
+        pendingMode = nextMode;
+        pendingGestureFlag = hasGesture;
+        modeStreak = 1;
+      }
+    }
 
     function runHandDetection(now) {
       if (!cameraActive || !handLandmarker) return;
@@ -563,32 +628,30 @@
       try {
         const res = handLandmarker.detectForVideo(videoEl, ts);
         if (res.landmarks && res.landmarks.length > 0) {
+          lastHandSeenTime = now;
           const lm = res.landmarks[0];
-          const { gesture, label } = detectGesture(lm);
+          const detected = detectHandGesture(lm, now);
+          commitDetectedMode(detected.mode, detected.hasGesture);
 
-          if (gesture === pendingGesture) {
-            gestureStreak++;
-            if (gestureStreak >= 2) setMode(gesture);
-          } else {
-            pendingGesture = gesture;
-            gestureStreak = 1;
-          }
-
-          const anchor = (currentMode === 'STREAM') ? lm[8] : lm[9];
-          const mx = (0.5 - anchor.x) * bounds.width * 0.92;
-          const my = (0.5 - anchor.y) * bounds.height * 0.85;
+          const mx = (0.5 - lm[9].x) * bounds.width * 0.85;
+          const my = (0.5 - lm[9].y) * bounds.height * 0.8;
           target.set(mx, my, 0);
 
-          statusText.textContent = `Hand Locked: ${label}`;
+          statusText.textContent = detected.info;
         } else {
-          statusText.textContent = 'Haath camera ke saamne lao...';
+          // If no hand is visible for > 350ms, return to slow free random drift
+          if (now - lastHandSeenTime > 350) {
+            commitDetectedMode('IDLE', false);
+            statusText.textContent = 'Koi gesture nahi — slow free movement';
+          }
         }
       } catch (e) {}
     }
 
     // ==========================================
-    // 6. MAIN NANO-PARTICLE ANIMATION LOOP
+    // 6. MAIN REAL NANO-PARTICLE ANIMATION LOOP
     // ==========================================
+    const dummy = new THREE.Object3D();
     const clock = new THREE.Clock();
 
     function animate(now) {
@@ -596,16 +659,17 @@
       runHandDetection(now);
 
       const t = clock.getElapsedTime();
-      smoothTarget.lerp(target, 0.16);
+
+      // Smoothly transition speed: slow (0.25) when no gesture, normal (1.0) when gesture active
+      const targetSpeed = gestureActive ? 1.0 : 0.25;
+      speedMultiplier += (targetSpeed - speedMultiplier) * 0.08;
+
+      smoothTarget.lerp(target, gestureActive ? 0.14 : 0.025);
 
       const tx = smoothTarget.x;
       const ty = smoothTarget.y;
       const scaleFactor = Math.max(0.55, Math.min(1.0, bounds.minDim / 18));
 
-      const posAttr = geom.attributes.position;
-      const colAttr = geom.attributes.color;
-
-      // Heartbeat pulse factor
       const beat = 1.0 + Math.pow(Math.max(0, Math.sin(t * 3.8)), 4) * 0.12;
 
       for (let i = 0; i < PARTICLE_COUNT; i++) {
@@ -615,99 +679,112 @@
         const idxRatio = i / PARTICLE_COUNT;
 
         let gx = 0, gy = 0, gz = 0;
-        let pull = 0.06;
-        let damp = 0.85;
+        let pull = 0.05;
+        let damp = 0.86;
 
-        if (currentMode === 'HEART_FORM') {
-          // 3D Glowing Red Heart with inner volume + sharp rim
+        if (!gestureActive || currentMode === 'IDLE') {
+          // No gesture -> slow, organic random free movement across 3D space
+          const slowT = t * 0.22;
+          gx = driftX[i] + Math.sin(slowT + a) * 2.6;
+          gy = driftY[i] + Math.cos(slowT * 0.85 + b * 6.28) * 2.2;
+          gz = driftZ[i] + Math.sin(slowT * 0.7 + c * 6.28) * 2.5;
+
+          // Subtle shifting metallic sheen (silver-cyan-gold)
+          const hue = (t * 0.04 + idxRatio * 0.65) % 1;
+          tempColor.setHSL(hue, 0.55, 0.56);
+
+          pull = 0.012;
+          damp = 0.92;
+        } else if (currentMode === 'WAVE') {
+          // Flowing 3D ocean/energy wave driven by hand wave gesture
+          const xNorm = ((i % 120) / 120 - 0.5) * bounds.width * 0.95;
+          const layer = (b - 0.5) * 4.5;
+          const wavePhase = xNorm * 0.34 - t * 3.6 + c * 2.2;
+          gx = tx * 0.45 + xNorm;
+          gy = ty * 0.45 + Math.sin(wavePhase) * 2.6 * scaleFactor + layer * 0.65;
+          gz = Math.cos(wavePhase * 0.85 + a) * 3.6 + (c - 0.5) * 2.0;
+
+          const hue = (t * 0.18 + ((xNorm / bounds.width) + 0.5) * 0.7 + c * 0.1) % 1;
+          tempColor.setHSL(hue, 0.92, 0.58);
+
+          pull = 0.082;
+          damp = 0.83;
+        } else if (currentMode === 'HEART_FORM') {
+          // 3D Red Heart formed by real metallic nano-shards
           const theta = a;
-          const fill = 0.35 + Math.pow(b, 0.42) * 0.65;
+          const fill = 0.32 + Math.pow(b, 0.42) * 0.68;
           const hx = 16 * Math.pow(Math.sin(theta), 3);
           const hy = 13 * Math.cos(theta) - 5 * Math.cos(2 * theta) - 2 * Math.cos(3 * theta) - Math.cos(4 * theta);
           const s = 0.34 * scaleFactor * fill * beat;
 
-          gx = tx + hx * s + Math.sin(t * 2.5 + c * 10) * 0.12;
-          gy = ty + (hy + 1.5) * s + Math.cos(t * 2.5 + c * 10) * 0.12;
-          gz = (c - 0.5) * 3.4 * (1.15 - fill * 0.55) + Math.sin(theta * 2 + t * 2) * 0.35;
+          gx = tx + hx * s + Math.sin(t * 2.4 + c * 10) * 0.1;
+          gy = ty + (hy + 1.5) * s + Math.cos(t * 2.4 + c * 10) * 0.1;
+          gz = (c - 0.5) * 3.4 * (1.15 - fill * 0.55);
 
-          // Rich pulsing red tones (crimson -> fiery red -> rose red)
-          const redHue = (0.965 + Math.sin(t * 1.4 + b * 2.5) * 0.04 + 1) % 1;
-          const light = 0.46 + (1 - fill) * 0.16 + Math.sin(t * 4 + c * 6) * 0.06;
-          tempColor.setHSL(redHue, 1.0, Math.min(0.68, Math.max(0.38, light)));
+          // Rich crimson / fiery red metallic tones
+          const redHue = (0.965 + Math.sin(t * 1.4 + b * 2.5) * 0.035 + 1) % 1;
+          const light = 0.45 + (1 - fill) * 0.15 + Math.sin(t * 4 + c * 6) * 0.05;
+          tempColor.setHSL(redHue, 0.98, Math.min(0.66, Math.max(0.38, light)));
 
-          pull = 0.095;
+          pull = 0.092;
           damp = 0.82;
         } else if (currentMode === 'BURST') {
-          // Transformers Nova Core: expanding energy sphere with shifting colors
+          // Nova Core sphere with shifting metallic colors
           const phi = Math.acos(2 * b - 1);
-          const theta = a + t * (0.9 + c * 0.5);
-          const r = (2.8 + Math.sin(t * 2.5 + c * 6) * 1.4 + c * 4.5) * scaleFactor;
+          const theta = a + t * (0.95 + c * 0.45);
+          const r = (2.8 + Math.sin(t * 2.5 + c * 6) * 1.2 + c * 4.2) * scaleFactor;
           gx = tx + r * Math.sin(phi) * Math.cos(theta);
           gy = ty + r * Math.sin(phi) * Math.sin(theta);
           gz = r * Math.cos(phi);
 
           const hue = (t * 0.18 + idxRatio * 0.6 + c * 0.15) % 1;
-          tempColor.setHSL(hue, 0.95, 0.58);
+          tempColor.setHSL(hue, 0.92, 0.58);
 
           pull = 0.075;
           damp = 0.84;
-        } else if (currentMode === 'STORM') {
-          // Transformium Swirling Vortex (Closed Fist)
+        } else {
+          // STORM: swirling metallic vortex
           const spin = a * 2 + t * 3.4 + idxRatio * 12;
           const rad = (1.2 + Math.pow(b, 0.8) * 5.2) * scaleFactor;
           gx = tx + Math.cos(spin) * rad;
-          gy = ty + Math.sin(spin * 0.75) * rad * 1.15 + Math.cos(t * 3 + c * 8) * 0.6;
+          gy = ty + Math.sin(spin * 0.75) * rad * 1.15;
           gz = Math.sin(spin) * rad;
 
           const hue = (t * 0.22 + b * 0.45) % 1;
-          tempColor.setHSL(hue, 0.92, 0.55);
+          tempColor.setHSL(hue, 0.9, 0.56);
 
           pull = 0.088;
           damp = 0.81;
-        } else if (currentMode === 'PORTAL') {
-          // Cyber Energy Ring / Double Helix (2 Fingers ✌️)
-          const ringAngle = a + t * (1.6 + (c > 0.5 ? 0.5 : -0.5));
-          const ringR = (5.4 + Math.sin(ringAngle * 4 + t * 3) * 0.9 + (b - 0.5) * 1.6) * scaleFactor;
-          gx = tx + Math.cos(ringAngle) * ringR;
-          gy = ty + Math.sin(ringAngle) * ringR;
-          gz = Math.sin(ringAngle * 3 - t * 2.5) * 2.2;
-
-          const hue = (t * 0.15 + (ringAngle / (Math.PI * 2)) % 1 + 1) % 1;
-          tempColor.setHSL(hue, 1.0, 0.56);
-
-          pull = 0.085;
-          damp = 0.83;
-        } else {
-          // Default Nano Flow: Fluid Transformers swarm trailing hand/pointer
-          const wave = (idxRatio * 12 - 6) * scaleFactor;
-          gx = tx + wave * 1.55 + Math.cos(t * 2.2 + a) * 1.3;
-          gy = ty + Math.sin(wave * 0.6 - t * 3.0) * 2.4 + (b - 0.5) * 3.2;
-          gz = Math.cos(wave * 0.45 - t * 2.4) * 3.4 + (c - 0.5) * 2.4;
-
-          const hue = (t * 0.12 + idxRatio * 0.75) % 1;
-          tempColor.setHSL(hue, 0.95, 0.57);
-
-          pull = 0.05 + (1 - idxRatio) * 0.045;
-          damp = 0.87;
         }
 
-        const ix = i * 3;
-        velX[i] = (velX[i] + (gx - positions[ix]) * pull) * damp;
-        velY[i] = (velY[i] + (gy - positions[ix + 1]) * pull) * damp;
-        velZ[i] = (velZ[i] + (gz - positions[ix + 2]) * pull) * damp;
+        const stepScale = 0.35 + speedMultiplier * 0.65;
+        velX[i] = (velX[i] + (gx - posX[i]) * pull * stepScale) * damp;
+        velY[i] = (velY[i] + (gy - posY[i]) * pull * stepScale) * damp;
+        velZ[i] = (velZ[i] + (gz - posZ[i]) * pull * stepScale) * damp;
 
-        positions[ix]     += velX[i];
-        positions[ix + 1] += velY[i];
-        positions[ix + 2] += velZ[i];
+        posX[i] += velX[i];
+        posY[i] += velY[i];
+        posZ[i] += velZ[i];
 
-        colors[ix]     = tempColor.r;
-        colors[ix + 1] = tempColor.g;
-        colors[ix + 2] = tempColor.b;
+        // Tumble 3D metallic shards slowly when idle, faster when gesture is active
+        const spinRate = (0.012 + b * 0.025) * speedMultiplier;
+        rotX[i] += spinRate * 1.2;
+        rotY[i] += spinRate * 1.6;
+        rotZ[i] += spinRate * 0.8;
+
+        dummy.position.set(posX[i], posY[i], posZ[i]);
+        dummy.rotation.set(rotX[i], rotY[i], rotZ[i]);
+        const sc = baseScale[i] * scaleFactor;
+        dummy.scale.set(sc, sc, sc);
+        dummy.updateMatrix();
+
+        nanoMesh.setMatrixAt(i, dummy.matrix);
+        nanoMesh.setColorAt(i, tempColor);
       }
 
-      posAttr.needsUpdate = true;
-      colAttr.needsUpdate = true;
-      stars.rotation.y = t * 0.02;
+      nanoMesh.instanceMatrix.needsUpdate = true;
+      if (nanoMesh.instanceColor) nanoMesh.instanceColor.needsUpdate = true;
+      dustPoints.rotation.y = t * 0.015 * speedMultiplier;
 
       renderer.render(scene, camera);
     }
