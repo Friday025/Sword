@@ -1,802 +1,1128 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Transformers Real Nano-Particles & Gesture Control</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #010307;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      color: #e8fff4;
-      touch-action: none;
-    }
-    #canvas-container {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
-    /* Hidden camera feed (no preview box) */
-    #webcam {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 1px;
-      height: 1px;
-      opacity: 0.001;
-      pointer-events: none;
-      z-index: -1;
-    }
-    #hud-top {
-      position: fixed;
-      top: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 20;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 7px;
-      pointer-events: none;
-      width: 92%;
-    }
-    #cam-access-line {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-      backdrop-filter: blur(8px);
-      transition: all 0.25s ease;
-    }
-    #cam-access-line .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-    #cam-access-line.cam-off {
-      background: rgba(35, 10, 14, 0.78);
-      border: 1px solid rgba(255, 85, 105, 0.45);
-      color: #ff9ea8;
-    }
-    #cam-access-line.cam-off .dot {
-      background: #ff4757;
-      box-shadow: 0 0 8px rgba(255, 71, 87, 0.7);
-    }
-    #cam-access-line.cam-on {
-      background: rgba(6, 32, 20, 0.82);
-      border: 1px solid rgba(55, 255, 155, 0.55);
-      color: #8affc1;
-      box-shadow: 0 0 16px rgba(0, 255, 136, 0.22);
-    }
-    #cam-access-line.cam-on .dot {
-      background: #00ff88;
-      box-shadow: 0 0 10px #00ff88;
-      animation: pulseDot 1.2s infinite ease-in-out;
-    }
-    @keyframes pulseDot {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.35); opacity: 0.55; }
-    }
-    #mode-badge {
-      background: rgba(14, 6, 20, 0.78);
-      border: 1px solid rgba(255, 72, 168, 0.42);
-      backdrop-filter: blur(8px);
-      padding: 5px 14px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: #ffd0e6;
-      text-align: center;
-    }
-    #status-text {
-      font-size: 11px;
-      color: rgba(230, 240, 255, 0.85);
-      background: rgba(0, 0, 0, 0.48);
-      padding: 3px 10px;
-      border-radius: 8px;
-      text-align: center;
-      max-width: 92vw;
-    }
-    #controls {
-      position: fixed;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 20;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      width: 94%;
-      max-width: 480px;
-    }
-    .btn-row {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-    button {
-      background: rgba(16, 10, 24, 0.82);
-      color: #ffe3f1;
-      border: 1px solid rgba(255, 90, 175, 0.35);
-      border-radius: 10px;
-      padding: 7px 10px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      backdrop-filter: blur(8px);
-      transition: all 0.2s ease;
-    }
-    button:active { transform: scale(0.95); }
-    button.active {
-      background: rgba(215, 30, 110, 0.42);
-      border-color: #ff6eb5;
-      color: #fff;
-      box-shadow: 0 0 14px rgba(255, 55, 150, 0.4);
-    }
-    #cam-btn {
-      background: linear-gradient(135deg, #00d084, #00a8ff);
-      color: #031018;
-      border: none;
-      padding: 10px 22px;
-      font-size: 13px;
-      font-weight: 700;
-      border-radius: 999px;
-      box-shadow: 0 0 20px rgba(0, 210, 150, 0.4);
-    }
-    #cam-btn:disabled {
-      opacity: 0.65;
-    }
-    #cam-btn.running {
-      background: rgba(215, 45, 65, 0.9);
-      color: #fff;
-      box-shadow: 0 0 16px rgba(215, 45, 65, 0.45);
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#02040a">
+<title>Nano Transformium · Gesture Simulation</title>
+<style>
+:root{--accent:#5ee6ff;--panel:rgba(7,12,22,.74);--line:rgba(170,205,235,.16);--txt:#e2ecf5;--mut:#8aa0b5}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#02040a;color:var(--txt);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+body{background:radial-gradient(120% 90% at 50% 40%,#0b1628 0%,#050b16 48%,#010204 100%)}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+#cam{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.02;pointer-events:none;z-index:-1}
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;pointer-events:none;display:flex;flex-direction:column;gap:8px}
+.topline{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 11px;border-radius:999px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:12.5px;white-space:nowrap}
+.mono{font-variant-numeric:tabular-nums;color:var(--mut);font-size:11.5px}
+.dot{width:9px;height:9px;border-radius:50%;background:#59636e}
+.dot.on{background:#38e08a;box-shadow:0 0 8px #38e08a99}
+.dot.warn{background:#ffb347}
+.dot.busy{background:#ffd34d;animation:pulse 1s infinite}
+.dot.error{background:#ff4d5c}
+@keyframes pulse{50%{opacity:.35}}
+.gbox{align-self:flex-start;min-width:190px;max-width:82%;padding:9px 13px;border-radius:14px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.gname{font-weight:650;font-size:15px;letter-spacing:.2px}
+.gbar{height:4px;border-radius:3px;background:rgba(255,255,255,.1);margin:7px 0 6px;overflow:hidden}
+.gbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),#fff);transition:width .15s}
+.gsub{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--mut)}
+.gdebug{font:10.5px/1.3 ui-monospace,Menlo,monospace;color:#9fe8b8;white-space:pre;margin-top:4px}
+#dock{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);display:flex;flex-direction:column;gap:9px}
+.row{display:flex;gap:8px;align-items:stretch}
+button,select{font:inherit;color:var(--txt)}
+.btn{min-height:44px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:600}
+.btn.primary{flex:1;background:#0d1a2b;border-color:var(--accent)}
+.btn:disabled{opacity:.6}
+.btn:active,.forms button:active{transform:scale(.97)}
+.seg{display:flex;border-radius:14px;border:1px solid var(--line);background:var(--panel);overflow:hidden}
+.seg button{border:0;background:none;padding:0 13px;min-height:44px;font-weight:600;color:var(--mut)}
+.seg button.on{color:#02040a;background:var(--accent)}
+.forms{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.forms::-webkit-scrollbar{display:none}
+.forms button{flex:0 0 auto;min-height:40px;padding:0 13px;border-radius:12px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);white-space:nowrap}
+.forms button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:#fff}
+.sheet{padding:12px;border-radius:16px;background:rgba(6,10,18,.9);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:12px;max-height:46vh;overflow:auto}
+.sheet[hidden]{display:none}
+.field label{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:5px}
+.field b{color:var(--txt);font-weight:600}
+.field.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+select{width:100%;min-height:40px;border-radius:10px;border:1px solid var(--line);background:#0a121f;padding:0 10px}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.theme{display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px 4px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:11px;color:var(--mut)}
+.theme i{width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.25)}
+.theme.on{border-color:var(--accent);color:var(--txt)}
+.fatal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:30px;text-align:center;background:#02040a;color:#ff8a95;z-index:10}
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
 </head>
 <body>
-  <div id="canvas-container"></div>
+<canvas id="scene"></canvas>
+<div id="vignette"></div>
+<video id="cam" playsinline muted autoplay></video>
 
-  <!-- Hidden camera feed (no preview box) -->
-  <video id="webcam" playsinline autoplay muted></video>
-
-  <div id="hud-top">
-    <div id="cam-access-line" class="cam-off">
-      <span class="dot"></span>
-      <span id="cam-access-text">Camera access nahi hai</span>
-    </div>
-    <div id="mode-badge">Mode: Slow Free Drift</div>
-    <div id="status-text">Koi gesture nahi — slow free movement active</div>
+<div id="hud">
+  <div class="topline">
+    <div class="chip"><span id="camDot" class="dot off"></span><span id="camText">Camera off</span></div>
+    <div class="chip mono" id="perfChip">–</div>
   </div>
-
-  <div id="controls">
-    <button id="cam-btn">Start Hand Camera</button>
-    <div class="btn-row">
-      <button class="mode-btn active" data-mode="IDLE">Slow Drift</button>
-      <button class="mode-btn" data-mode="WAVE">Wave 🌊</button>
-      <button class="mode-btn" data-mode="HEART_FORM">Red Heart ❤️</button>
-      <button class="mode-btn" data-mode="BURST">Nova Core</button>
-      <button class="mode-btn" data-mode="STORM">Storm</button>
-    </div>
+  <div class="gbox">
+    <div class="gname" id="gName">Gestures off</div>
+    <div class="gbar"><i id="gBar"></i></div>
+    <div class="gsub"><span id="gConf">—</span><span id="formName">Free Nano Drift</span></div>
+    <div class="gdebug" id="gDebug"></div>
   </div>
+</div>
 
-  <!-- Three.js -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<div id="dock">
+  <div class="sheet" id="sheet" hidden>
+    <div class="field"><label>Particle speed <b id="speedVal">1.0×</b></label>
+      <input type="range" id="speed" min="0.3" max="2.5" step="0.05" value="1"></div>
+    <div class="field"><label>Particle density <b id="densVal">100%</b></label>
+      <input type="range" id="density" min="20" max="100" step="5" value="100"></div>
+    <div class="field two">
+      <div><label>Quality</label>
+        <select id="quality"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
+      <div><label>Camera</label>
+        <select id="facing"><option value="user">Front</option><option value="environment">Rear</option></select></div>
+    </div>
+    <div class="field"><label>Color theme</label><div class="themes" id="themes"></div></div>
+  </div>
+  <div class="row">
+    <button class="btn primary" id="btnCam">Start Camera</button>
+    <div class="seg" id="modeSeg"><button data-mode="auto" class="on">Auto</button><button data-mode="manual">Manual</button></div>
+    <button class="btn" id="btnSet" aria-label="Settings">⚙</button>
+  </div>
+  <div class="forms" id="forms">
+    <button data-form="0">Drift</button>
+    <button data-form="1">✋ Core</button>
+    <button data-form="2">✊ Vortex</button>
+    <button data-form="3">✌ Wave</button>
+    <button data-form="4">♥ Heart</button>
+  </div>
+</div>
 
-  <script>
-    // ==========================================
-    // 1. SCENE, LIGHTING & RENDERER SETUP
-    // ==========================================
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    const PARTICLE_COUNT = isMobile ? 1300 : 2600;
+<script type="module">
+import * as THREE from 'three';
 
-    const container = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x02050b, 0.011);
+/* ================================================================
+   0. UTILITIES, CONFIG, GLOBAL STATE
+   ================================================================ */
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const sstep = (x, e0, e1) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+const $ = (id) => document.getElementById(id);
+const DEBUG = new URLSearchParams(location.search).has('debug');
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
-    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 200);
-    camera.position.set(0, 0, 24);
+const MP_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MP_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setClearColor(0x02050b, 1);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
-    container.appendChild(renderer.domElement);
+const QUALITY = {
+  low:    { count: 1800, dpr: 1.0, handHz: 15, camW: 480, camH: 360, dust: 120 },
+  medium: { count: 3600, dpr: 1.4, handHz: 22, camW: 640, camH: 480, dust: 220 },
+  high:   { count: 7000, dpr: 2.0, handHz: 30, camW: 640, camH: 480, dust: 380 }
+};
+function detectQuality() {
+  const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
+  const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '') ||
+    (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 820);
+  let s = (mem >= 8 ? 2 : mem >= 4 ? 1 : 0) + (cores >= 8 ? 2 : cores >= 6 ? 1 : 0) + (mobile ? 0 : 2);
+  return s >= 5 ? 'high' : s >= 3 ? 'medium' : 'low';
+}
 
-    // Real 3D metallic PBR lighting so nano-shards look like physical Transformium metal
-    const ambientLight = new THREE.AmbientLight(0x3a4a66, 1.35);
-    scene.add(ambientLight);
+const FORM = { IDLE: 0, SPHERE: 1, VORTEX: 2, WAVE: 3, HEART: 4 };
+const FORM_LABEL = ['Free Nano Drift', 'Nano Burst · Core', 'Storm Vortex', 'Energy Wave', 'Red Metal Heart'];
+// k: spring stiffness gain, glow, spin gain, follow (how much the hand moves it), halo opacity
+const FORM_PARAM = [
+  { k: 0.38, glow: 0.55, spin: 0.8, follow: 0.35, halo: 0.05 },
+  { k: 1.00, glow: 1.25, spin: 1.1, follow: 1.0,  halo: 0.30 },
+  { k: 1.00, glow: 1.00, spin: 2.0, follow: 1.0,  halo: 0.20 },
+  { k: 0.95, glow: 0.80, spin: 1.0, follow: 1.0,  halo: 0.12 },
+  { k: 1.25, glow: 1.10, spin: 0.7, follow: 1.0,  halo: 0.32 }
+];
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
-    keyLight.position.set(12, 16, 18);
-    scene.add(keyLight);
+const state = { qualitySetting: 'auto', quality: 'medium', mode: 'auto', theme: 'chrome', speed: 1, density: 1, facing: 'user' };
+const sim = {
+  t: 0, switchT: 0, form: FORM.IDLE,
+  cx: 0, cy: 0, cz: 0, cvx: 0, cvy: 0, cvz: 0,
+  tiltX: 0, tiltZ: 0, handSpeed: 0, turb: 0,
+  kG: 0.38, glowG: 0.55, spinG: 0.8, follow: 0.35, halo: 0.05, tint: 0, sizeFactor: 1
+};
+const perf = { frames: 0, acc: 0, fps: 60, low: 0, scale: 1, warmUntil: 0 };
+const pointer = { down: false, nx: 0.5, ny: 0.5 };
+const ui = {
+  camDot: $('camDot'), camText: $('camText'), perf: $('perfChip'), gName: $('gName'), gBar: $('gBar'),
+  gConf: $('gConf'), formName: $('formName'), gDebug: $('gDebug'), btnCam: $('btnCam')
+};
 
-    const rimLight = new THREE.PointLight(0x00e5ff, 3.2, 55);
-    rimLight.position.set(-12, -8, 12);
-    scene.add(rimLight);
+/* ================================================================
+   1. SCENE & RENDERER
+   ================================================================ */
+const canvas = $('scene');
+const view = { dist: 18, halfW: 8, halfH: 6 };
+const FIT_W = 6.4;
+let renderer, scene, camera, dprScale = 1;
+let glowTex = null, haloSprite = null, dust = null, dustMat = null;
 
-    const warmLight = new THREE.PointLight(0xff4d6d, 2.6, 50);
-    warmLight.position.set(10, -10, 10);
-    scene.add(warmLight);
+function fatal(msg) {
+  const d = document.createElement('div'); d.className = 'fatal'; d.textContent = msg; document.body.appendChild(d);
+}
+function initRenderer() {
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: state.quality === 'high', alpha: true, powerPreference: 'high-performance', stencil: false });
+  } catch (err) { fatal('WebGL is not available in this browser.'); throw err; }
+  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x050a14, 0.02);
+  camera = new THREE.PerspectiveCamera(48, 1, 0.1, 140);
+}
+function resize() {
+  const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, QUALITY[state.quality].dpr) * dprScale);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+  const dist = clamp(Math.max(15, FIT_W / (tanH * camera.aspect)), 15, 32);
+  camera.position.set(0, 0, dist); camera.lookAt(0, 0, 0); camera.updateProjectionMatrix();
+  view.dist = dist; view.halfH = tanH * dist; view.halfW = view.halfH * camera.aspect;
+  scene.fog.density = 0.3 / dist;
+  updateSizeFactor();
+  buildDust();
+}
+function updateSizeFactor() {
+  sim.sizeFactor = Math.sqrt(view.dist / 15) * (PS ? Math.pow(6000 / PS.N, 0.3) : 1);
+}
+function makeGlowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.25, 'rgba(255,255,255,0.45)');
+  grd.addColorStop(0.6, 'rgba(255,255,255,0.08)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function initAtmosphere() {
+  glowTex = makeGlowTexture();
+  haloSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x55e4ff, transparent: true, opacity: 0.05, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  haloSprite.scale.set(11, 11, 1); haloSprite.position.z = -1; scene.add(haloSprite);
+  dustMat = new THREE.PointsMaterial({ map: glowTex, color: 0x9fdcff, size: 0.24, sizeAttenuation: true, transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending });
+}
+function buildDust() {
+  if (!dustMat) return;
+  if (dust) { scene.remove(dust); dust.geometry.dispose(); }
+  const n = QUALITY[state.quality].dust, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    p[3 * i] = (Math.random() * 2 - 1) * view.halfW * 1.15;
+    p[3 * i + 1] = (Math.random() * 2 - 1) * view.halfH;
+    p[3 * i + 2] = (Math.random() * 2 - 1) * 10 - 2;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  dust = new THREE.Points(g, dustMat); dust.frustumCulled = false; scene.add(dust);
+}
 
-    function getVisibleBounds() {
-      const vFov = THREE.MathUtils.degToRad(camera.fov);
-      const height = 2 * Math.tan(vFov / 2) * camera.position.z;
-      const width = height * camera.aspect;
-      return { width, height, minDim: Math.min(width, height) };
+/* ================================================================
+   2. LIGHTING & MATERIALS
+   ================================================================ */
+const lights = {};
+const COL = { glowT: new THREE.Color(), p1: new THREE.Color(), p2: new THREE.Color(), p3: new THREE.Color(),
+  RED: new THREE.Color('#ff2a3a'), GOLD: new THREE.Color('#ffb84d'), tmp: new THREE.Color() };
+const SHARED = {
+  uTint: { value: new THREE.Color(1.0, 0.07, 0.10) },   // red-chrome tint used by the heart
+  uTintMix: { value: 0 },
+  uGlowColor: { value: new THREE.Color(0.2, 0.8, 1.0) } // per-instance emissive colour
+};
+const THEMES = {
+  chrome:   { name: 'Liquid Chrome', sw: 'linear-gradient(135deg,#ffffff,#7f93a8)', rough: 0.8,
+    pal: [['#eef3f9', 4], ['#c4ced9', 3], ['#9aa9b9', 2], ['#667282', 1]],
+    env: { top: '#ffffff', a: '#46dcff', b: '#ffcf80', c: '#ff5a63', k: 1.0 },
+    light: { key: '#ffffff', rim: '#4fe3ff', p1: '#59e6ff', p2: '#ffd07a', p3: '#ff4d5c' }, glow: '#55e4ff' },
+  titanium: { name: 'Titanium Silver', sw: 'linear-gradient(135deg,#d3d6db,#6f737b)', rough: 1.5,
+    pal: [['#b9bcc2', 3], ['#8e9299', 3], ['#cfd2d6', 2], ['#a6a39d', 1]],
+    env: { top: '#f4f6ff', a: '#8fd0ff', b: '#ffe0b0', c: '#ff7a80', k: 0.95 },
+    light: { key: '#fdfdff', rim: '#7fd6ff', p1: '#9fdcff', p2: '#ffdfa6', p3: '#ff7a80' }, glow: '#9fdcff' },
+  cyber:    { name: 'Cyber Cyan', sw: 'linear-gradient(135deg,#bff6ff,#1a6f86)', rough: 0.9,
+    pal: [['#a9d6e6', 3], ['#5f8fa3', 3], ['#d9f4ff', 2], ['#2c4654', 1]],
+    env: { top: '#dff8ff', a: '#22e0ff', b: '#3a8dff', c: '#00ffd0', k: 1.15 },
+    light: { key: '#e8fbff', rim: '#22e0ff', p1: '#22e0ff', p2: '#4a8dff', p3: '#00ffd0' }, glow: '#22e0ff' },
+  crimson:  { name: 'Crimson Metal', sw: 'linear-gradient(135deg,#ff6a6a,#5b0a14)', rough: 0.8,
+    pal: [['#8e1b25', 3], ['#c4343e', 2], ['#4b0f16', 2], ['#9aa0a8', 1]],
+    env: { top: '#fff1ee', a: '#ff4a55', b: '#ff9a4a', c: '#ff2a3a', k: 1.05 },
+    light: { key: '#fff2ee', rim: '#ff5560', p1: '#ff4a55', p2: '#ffa04d', p3: '#ff2a3a' }, glow: '#ff4455' },
+  gold:     { name: 'Gold Transformium', sw: 'linear-gradient(135deg,#fff0c4,#a8782a)', rough: 0.8,
+    pal: [['#ffd27a', 3], ['#d9a441', 3], ['#a8782a', 2], ['#fff0c4', 1]],
+    env: { top: '#fff6e0', a: '#ffc15a', b: '#ffe6a8', c: '#ff7a3a', k: 1.05 },
+    light: { key: '#fff4dc', rim: '#ffc866', p1: '#ffc15a', p2: '#ffe2a0', p3: '#ff7a3a' }, glow: '#ffb347' },
+  gunmetal: { name: 'Dark Gunmetal', sw: 'linear-gradient(135deg,#68707c,#14171c)', rough: 1.0,
+    pal: [['#2a2f36', 3], ['#444b55', 3], ['#1a1d22', 2], ['#68707c', 1]],
+    env: { top: '#e8eeff', a: '#46dcff', b: '#9fb4ff', c: '#ff5a63', k: 1.1 },
+    light: { key: '#eef3ff', rim: '#46dcff', p1: '#46dcff', p2: '#a9b8ff', p3: '#ff5a63' }, glow: '#46dcff' }
+};
+let pmrem = null, envRT = null;
+
+function initLights() {
+  lights.key = new THREE.DirectionalLight(0xffffff, 2.2); lights.key.position.set(6, 9, 12);
+  lights.rim = new THREE.DirectionalLight(0x4fe3ff, 2.4); lights.rim.position.set(-10, 4, -9);
+  lights.p1 = new THREE.PointLight(0x59e6ff, 150, 0, 2);
+  lights.p2 = new THREE.PointLight(0xffd07a, 120, 0, 2);
+  lights.p3 = new THREE.PointLight(0xff4d5c, 110, 0, 2);
+  scene.add(lights.key, lights.rim, lights.p1, lights.p2, lights.p3);
+}
+// Custom studio environment: dark room + coloured light panels, baked to a PMREM map for chrome reflections.
+function buildEnvironment(th) {
+  if (!pmrem) pmrem = new THREE.PMREMGenerator(renderer);
+  const es = new THREE.Scene(), geos = [], mats = [];
+  const room = new THREE.Mesh(new THREE.BoxGeometry(40, 28, 40), new THREE.MeshBasicMaterial({ color: 0x0b111a, side: THREE.BackSide }));
+  es.add(room); geos.push(room.geometry); mats.push(room.material);
+  const panel = (w, h, color, k, x, y, z) => {
+    const g = new THREE.PlaneGeometry(w, h);
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); mesh.lookAt(0, 0, 0);
+    es.add(mesh); geos.push(g); mats.push(m);
+  };
+  const e = th.env;
+  panel(14, 8, e.top, 8 * e.k, 0, 13, 2);          // top softbox
+  panel(5, 20, e.a, 12 * e.k, -15, 2, 4);          // left strip (rim colour)
+  panel(5, 20, e.b, 9 * e.k, 15, 0, 3);            // right strip (warm accent)
+  panel(16, 6, e.c, 6 * e.k, 0, -10, 8);           // low front accent
+  panel(18, 10, '#ffffff', 3.5 * e.k, 0, 3, -18);  // back fill
+  panel(8, 14, '#ffffff', 1.6, -12, 0, -10);       // broad side fills
+  panel(8, 14, '#ffffff', 1.6, 12, 0, -10);
+  panel(2.2, 2.2, '#ffffff', 34, 8, 8, 10);        // hot spots → sharp glints
+  panel(1.6, 1.6, '#ffffff', 30, -9, -4, 11);
+  panel(1.4, 5.0, e.a, 20, 10, 6, -10);
+  const rt = pmrem.fromScene(es, 0.02);
+  if (envRT) envRT.dispose();
+  envRT = rt; scene.environment = rt.texture;
+  geos.forEach(g => g.dispose()); mats.forEach(m => m.dispose());
+}
+// Adds per-instance emissive (aGlow) and a red-chrome tint uniform to the standard PBR shader.
+function patchMaterial(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uTint = SHARED.uTint; sh.uniforms.uTintMix = SHARED.uTintMix; sh.uniforms.uGlowColor = SHARED.uGlowColor;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aGlow;\nvarying float vGlow;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uTint;\nuniform float uTintMix;\nuniform vec3 uGlowColor;\nvarying float vGlow;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uTint, uTintMix);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlowColor * vGlow;');
+  };
+  mat.customProgramCacheKey = () => 'nano-patch-v1';
+}
+function applyTheme(id) {
+  const th = THEMES[id]; state.theme = id;
+  lights.key.color.set(th.light.key); lights.rim.color.set(th.light.rim);
+  COL.p1.set(th.light.p1); COL.p2.set(th.light.p2); COL.p3.set(th.light.p3);
+  COL.glowT.set(th.glow).multiplyScalar(0.9);
+  if (haloSprite) haloSprite.material.color.set(th.glow);
+  if (dustMat) dustMat.color.set(th.glow);
+  document.documentElement.style.setProperty('--accent', th.glow);
+  buildEnvironment(th);
+  applyPalette();
+  document.querySelectorAll('.theme').forEach(b => b.classList.toggle('on', b.dataset.theme === id));
+}
+function applyPalette() {
+  if (!PS) return;
+  const th = THEMES[state.theme];
+  const pal = th.pal.map(([hex, w]) => ({ c: new THREE.Color(hex), w }));
+  const total = pal.reduce((s, p) => s + p.w, 0), cum = []; let acc = 0;
+  for (const p of pal) { acc += p.w / total; cum.push(acc); }
+  const c = COL.tmp;
+  for (let m = 0; m < PS.meshes.length; m++) {
+    const mesh = PS.meshes[m], off = PS.offsets[m];
+    for (let j = 0; j < PS.counts[m]; j++) {
+      const i = off + j, r = PS.palR[i]; let k = 0;
+      while (k < cum.length - 1 && r > cum[k]) k++;
+      c.copy(pal[k].c).multiplyScalar(PS.bright[i]);
+      mesh.setColorAt(j, c);
     }
-    let bounds = getVisibleBounds();
+    mesh.instanceColor.needsUpdate = true;
+    mesh.material.roughness = clamp(TYPE_DEF[m].rough * th.rough, 0.05, 1);
+  }
+}
 
-    // ==========================================
-    // 2. REAL 3D METALLIC NANO-SHARD MESHES
-    // ==========================================
-    // Beveled metallic diamond/octahedron nano-shard geometry (real 3D facets, not flat sprites)
-    const nanoGeom = new THREE.OctahedronGeometry(0.19, 0);
-    nanoGeom.scale(1.35, 0.42, 0.85);
+/* ================================================================
+   3. NANO-PARTICLE GEOMETRY (5 shard families, flat-faceted, irregular)
+   ================================================================ */
+const TYPE_DEF = [
+  { frac: 0.26, rough: 0.16, metal: 1.00, size: 0.17 },  // chrome diamonds
+  { frac: 0.20, rough: 0.30, metal: 0.96, size: 0.19 },  // titanium triangular plates
+  { frac: 0.18, rough: 0.38, metal: 0.92, size: 0.17 },  // gunmetal hex plates
+  { frac: 0.24, rough: 0.22, metal: 1.00, size: 0.20 },  // silver sharp fragments
+  { frac: 0.12, rough: 0.48, metal: 0.88, size: 0.15 }   // dark micro-robotic components
+];
+function hash3(x, y, z, s) { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + s * 19.19) * 43758.5453; return h - Math.floor(h); }
+// merge → non-indexed → deterministic vertex jitter (coincident vertices stay welded) → flat face normals
+function finishShard(geos, jit, seed) {
+  const parts = geos.map(g => (g.index ? g.toNonIndexed() : g));
+  let total = 0; parts.forEach(g => { total += g.attributes.position.array.length; });
+  const pos = new Float32Array(total); let o = 0;
+  parts.forEach(g => { pos.set(g.attributes.position.array, o); o += g.attributes.position.array.length; g.dispose(); });
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i], y = pos[i + 1], z = pos[i + 2];
+    pos[i]     = x + (hash3(x, y, z, seed) - 0.5) * jit;
+    pos[i + 1] = y + (hash3(x, y, z, seed + 1.3) - 0.5) * jit;
+    pos[i + 2] = z + (hash3(x, y, z, seed + 2.7) - 0.5) * jit;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+const SHARD_BUILDERS = [
+  () => { const g = new THREE.OctahedronGeometry(1, 0); g.scale(0.52, 1.15, 0.36); return finishShard([g], 0.22, 1); },
+  () => { const g = new THREE.CylinderGeometry(0.95, 0.95, 0.13, 3, 1); g.scale(1.0, 1.0, 0.8); return finishShard([g], 0.22, 2); },
+  () => { const g = new THREE.CylinderGeometry(0.72, 0.95, 0.16, 6, 1); return finishShard([g], 0.10, 3); },
+  () => {
+    const a = new THREE.ConeGeometry(0.30, 1.5, 4, 1); a.translate(0, 0.75, 0);
+    const b = new THREE.ConeGeometry(0.30, 0.7, 4, 1); b.rotateX(Math.PI); b.translate(0, -0.35, 0);
+    const g = finishShard([a, b], 0.14, 4); g.translate(0, -0.4, 0); return g;
+  },
+  () => {
+    const a = new THREE.BoxGeometry(1.1, 0.2, 0.75);
+    const b = new THREE.BoxGeometry(0.5, 0.28, 0.38); b.translate(0.18, 0.22, 0.06);
+    const c = new THREE.BoxGeometry(0.12, 0.62, 0.12); c.translate(-0.38, 0.1, -0.2);
+    return finishShard([a, b, c], 0.04, 5);
+  }
+];
 
-    const nanoMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      metalness: 0.86,
-      roughness: 0.22,
-      emissive: new THREE.Color(0x111827),
-      emissiveIntensity: 0.35
-    });
+/* ================================================================
+   4/5. PARTICLE PHYSICS + FORMATION GENERATORS
+   ================================================================ */
+const SPH_R = 3.2, VORTEX_R = 3.0, VORTEX_H = 8.2, VTW = 2.6, WAVE_W = 5.6, HEART_S = 2.45;
+const SHELL_F = [0.34, 0.58, 0.80, 1.0];
+const VR = [0.5, 0.78, 1.0, 1.28].map(v => v * VORTEX_R);
+const VW = [1.0, 0.85, 0.7, -0.5];
+const WA = [0.7, 0.8, 0.9, 1.0, 1.1, 1.2], WK = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8];
+const WS = [1.5, 1.4, 1.3, 1.2, 1.1, 1.0], WP = [0, 0.9, 1.8, 2.7, 3.6, 4.5];
+const SAX = new Float32Array(12), SW = [1.25, -0.9, 0.65, -0.4], SR = new Float32Array(36);
+[[0.3, 1, 0.2], [1, 0.4, -0.3], [-0.2, 0.9, 0.5], [0.5, 0.2, 1]].forEach((a, k) => {
+  const l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+  SAX[k * 3] = a[0] / l; SAX[k * 3 + 1] = a[1] / l; SAX[k * 3 + 2] = a[2] / l;
+});
+const MAXV = 16, MAXV2 = MAXV * MAXV;
+let PS = null;
 
-    const nanoMesh = new THREE.InstancedMesh(nanoGeom, nanoMat, PARTICLE_COUNT);
-    nanoMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    scene.add(nanoMesh);
-
-    // Subtle background depth dust
-    const dustCount = 180;
-    const dustPos = new Float32Array(dustCount * 3);
-    for (let i = 0; i < dustCount; i++) {
-      dustPos[i * 3]     = (Math.random() - 0.5) * 80;
-      dustPos[i * 3 + 1] = (Math.random() - 0.5) * 65;
-      dustPos[i * 3 + 2] = -18 - Math.random() * 42;
-    }
-    const dustGeom = new THREE.BufferGeometry();
-    dustGeom.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-    const dustPoints = new THREE.Points(
-      dustGeom,
-      new THREE.PointsMaterial({ color: 0x8bb8e8, size: 0.12, transparent: true, opacity: 0.28 })
-    );
-    scene.add(dustPoints);
-
-    // ==========================================
-    // 3. PHYSICS & PER-PARTICLE ARRAYS
-    // ==========================================
-    const posX = new Float32Array(PARTICLE_COUNT);
-    const posY = new Float32Array(PARTICLE_COUNT);
-    const posZ = new Float32Array(PARTICLE_COUNT);
-    const velX = new Float32Array(PARTICLE_COUNT);
-    const velY = new Float32Array(PARTICLE_COUNT);
-    const velZ = new Float32Array(PARTICLE_COUNT);
-    const rotX = new Float32Array(PARTICLE_COUNT);
-    const rotY = new Float32Array(PARTICLE_COUNT);
-    const rotZ = new Float32Array(PARTICLE_COUNT);
-
-    // Slow random free-drift anchor & phase per particle
-    const driftX = new Float32Array(PARTICLE_COUNT);
-    const driftY = new Float32Array(PARTICLE_COUNT);
-    const driftZ = new Float32Array(PARTICLE_COUNT);
-    const seedA = new Float32Array(PARTICLE_COUNT);
-    const seedB = new Float32Array(PARTICLE_COUNT);
-    const seedC = new Float32Array(PARTICLE_COUNT);
-    const baseScale = new Float32Array(PARTICLE_COUNT);
-
-    const tempColor = new THREE.Color();
-
-    for (let i = 0; i < PARTICLE_COUNT; i++) {
-      posX[i] = (Math.random() - 0.5) * bounds.width * 1.1;
-      posY[i] = (Math.random() - 0.5) * bounds.height * 1.1;
-      posZ[i] = (Math.random() - 0.5) * 14;
-
-      driftX[i] = (Math.random() - 0.5) * bounds.width * 0.95;
-      driftY[i] = (Math.random() - 0.5) * bounds.height * 0.95;
-      driftZ[i] = (Math.random() - 0.5) * 12;
-
-      rotX[i] = Math.random() * Math.PI * 2;
-      rotY[i] = Math.random() * Math.PI * 2;
-      rotZ[i] = Math.random() * Math.PI * 2;
-
-      seedA[i] = Math.random() * Math.PI * 2;
-      seedB[i] = Math.random();
-      seedC[i] = Math.random();
-      baseScale[i] = 0.65 + Math.random() * 0.85;
-
-      tempColor.setHSL(0.52 + Math.random() * 0.15, 0.75, 0.55);
-      nanoMesh.setColorAt(i, tempColor);
-    }
-    nanoMesh.instanceColor.needsUpdate = true;
-
-    // ==========================================
-    // 4. STATE, UI & TOUCH CONTROLS
-    // ==========================================
-    // Modes: 'IDLE' (no gesture -> slow free random movement)
-    //        'WAVE' (hand waving -> ocean/energy wave)
-    //        'HEART_FORM' (finger heart / love sign -> pulsing red heart)
-    //        'BURST' (open palm -> nova sphere)
-    //        'STORM' (closed fist -> vortex storm)
-    let currentMode = 'IDLE';
-    let gestureActive = false;
-    let speedMultiplier = 0.25; // 0.25x slow when IDLE, 1.0x normal when gesture is showing
-
-    const target = new THREE.Vector3(0, 0, 0);
-    const smoothTarget = new THREE.Vector3(0, 0, 0);
-
-    const camAccessLine = document.getElementById('cam-access-line');
-    const camAccessText = document.getElementById('cam-access-text');
-    const modeBadge = document.getElementById('mode-badge');
-    const statusText = document.getElementById('status-text');
-    const modeButtons = document.querySelectorAll('.mode-btn');
-
-    const modeLabels = {
-      IDLE: 'Mode: Slow Free Drift (No Gesture)',
-      WAVE: 'Mode: Wave 🌊 (Normal Speed)',
-      HEART_FORM: 'Mode: Red Heart ❤️ (Normal Speed)',
-      BURST: 'Mode: Nova Core (Normal Speed)',
-      STORM: 'Mode: Storm Vortex (Normal Speed)'
-    };
-
-    function updateCameraAccessUI(isOn) {
-      if (isOn) {
-        camAccessLine.classList.remove('cam-off');
-        camAccessLine.classList.add('cam-on');
-        camAccessText.textContent = 'Camera access hai';
-      } else {
-        camAccessLine.classList.remove('cam-on');
-        camAccessLine.classList.add('cam-off');
-        camAccessText.textContent = 'Camera access nahi hai';
+// Taubin heart surface: z is "up", y is depth.  f < 0 inside.
+function heartF(x, y, z) { const a = x * x + 2.25 * y * y + z * z - 1; return a * a * a - x * x * z * z * z - 0.1125 * y * y * z * z * z; }
+function heartBoundary(dx, dy, dz) {
+  let lo = 0, hi = 2.0;
+  for (let k = 0; k < 22; k++) { const m = (lo + hi) * 0.5; if (heartF(dx * m, dy * m, dz * m) < 0) lo = m; else hi = m; }
+  return lo;
+}
+function genHeart(ps, R) {
+  const hP = ps.hP;
+  const put = (i, x, y, z) => { hP[3 * i] = x * HEART_S; hP[3 * i + 1] = (z - 0.12) * HEART_S; hP[3 * i + 2] = y * HEART_S * 1.2; };
+  for (let i = 0; i < ps.N; i++) {
+    let done = false;
+    if (R() < 0.55) {                       // true volume (rejection sampling)
+      for (let tries = 0; tries < 60 && !done; tries++) {
+        const x = (R() * 2 - 1) * 1.25, y = (R() * 2 - 1) * 0.8, z = -1.2 + R() * 2.6;
+        if (heartF(x, y, z) < 0) { put(i, x, y, z); done = true; }
       }
     }
-
-    function applyMode(mode, isFromGesture) {
-      currentMode = mode;
-      gestureActive = Boolean(isFromGesture);
-      modeBadge.textContent = modeLabels[mode] || mode;
-      modeButtons.forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.mode === mode);
-      });
+    if (!done) {                            // thick skin hugging the surface → crisp silhouette
+      const zz = R() * 2 - 1, a = R() * TAU, s = Math.sqrt(1 - zz * zz);
+      const dx = s * Math.cos(a), dy = s * Math.sin(a), dz = zz;
+      const rb = heartBoundary(dx, dy, dz), rho = 1 - 0.14 * Math.pow(R(), 1.6);
+      put(i, dx * rb * rho, dy * rb * rho, dz * rb * rho);
     }
+  }
+}
+function disposeParticleSystem() {
+  if (!PS) return;
+  for (const m of PS.meshes) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); m.dispose(); }
+  PS = null;
+}
+function buildParticleSystem(maxCount) {
+  disposeParticleSystem();
+  const R = mulberry32(90210), N = maxCount;
+  const counts = TYPE_DEF.map(t => Math.floor(N * t.frac));
+  counts[0] += N - counts.reduce((a, b) => a + b, 0);
+  const f3 = () => new Float32Array(N * 3), f1 = () => new Float32Array(N);
+  const ps = {
+    N, counts, offsets: [], meshes: [], glowAttrs: [], active: N,
+    pos: f3(), vel: f3(), axis: f3(), ang: f1(), spin: f1(), sc: f3(),
+    kSpr: f1(), zeta: f1(), delay: f1(), jamp: f1(), jfreq: f1(), jphase: f1(), glowBase: f1(), lag: f1(), palR: f1(), bright: f1(),
+    sU: f3(), sRad: f1(), sShell: new Uint8Array(N),
+    vLayer: new Uint8Array(N), vH: f1(), vPhi: f1(), vRf: f1(), vProf: f1(),
+    wLayer: new Uint8Array(N), wX: f1(), wY: f1(), wZ: f1(),
+    hP: f3(), iC: f3(), iA: f1(), iF: f3(), iP: f3()
+  };
+  for (let i = 0; i < N; i++) {
+    const i3 = i * 3;
+    // intro: tight cluster that bursts outward
+    let dx = R() * 2 - 1, dy = R() * 2 - 1, dz = R() * 2 - 1;
+    const dl = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= dl; dy /= dl; dz /= dl;
+    ps.pos[i3] = dx * 0.4; ps.pos[i3 + 1] = dy * 0.4; ps.pos[i3 + 2] = dz * 0.4;
+    const sp = 3 + R() * 5; ps.vel[i3] = dx * sp; ps.vel[i3 + 1] = dy * sp; ps.vel[i3 + 2] = dz * sp;
+    // independent spin
+    const ax = R() * 2 - 1, ay = R() * 2 - 1, az = R() * 2 - 1, al = Math.sqrt(ax * ax + ay * ay + az * az) || 1;
+    ps.axis[i3] = ax / al; ps.axis[i3 + 1] = ay / al; ps.axis[i3 + 2] = az / al;
+    ps.ang[i] = R() * TAU; ps.spin[i] = (0.5 + R() * 2.2) * (R() < 0.5 ? -1 : 1);
+    const s0 = 0.55 + 0.95 * Math.pow(R(), 1.8);
+    ps.sc[i3] = s0 * (0.75 + R() * 0.5); ps.sc[i3 + 1] = s0 * (0.75 + R() * 0.5); ps.sc[i3 + 2] = s0 * (0.75 + R() * 0.5);
+    // dynamics: individual inertia / stiffness / damping
+    ps.kSpr[i] = 6.5 + R() * 7; ps.zeta[i] = 0.55 + R() * 0.35; ps.delay[i] = R() * 0.5;
+    ps.jamp[i] = 0.012 + R() * 0.03; ps.jfreq[i] = 0.6 + R() * 1.6; ps.jphase[i] = R() * TAU;
+    ps.glowBase[i] = R() < 0.09 ? 0.35 + R() * 0.5 : R() * 0.04;
+    ps.lag[i] = 0.4 + R() * 1.2; ps.palR[i] = R(); ps.bright[i] = 0.82 + R() * 0.3;
+    // sphere: 4 concentric shells + volumetric core
+    const rs = R(), k = rs < 0.1 ? 0 : rs < 0.28 ? 1 : rs < 0.55 ? 2 : 3;
+    ps.sShell[i] = k;
+    const uz = R() * 2 - 1, ua = R() * TAU, us = Math.sqrt(1 - uz * uz);
+    ps.sU[i3] = us * Math.cos(ua); ps.sU[i3 + 1] = uz; ps.sU[i3 + 2] = us * Math.sin(ua);
+    ps.sRad[i] = k === 0 ? SPH_R * 0.36 * Math.cbrt(R()) : SPH_R * SHELL_F[k] * (1 + (R() - 0.5) * 0.05);
+    // vortex: funnel, 3 spiral arms, 4 orbital layers
+    ps.vLayer[i] = Math.floor(R() * 4);
+    const h = Math.pow(R(), 0.85);
+    ps.vH[i] = h; ps.vProf[i] = 0.14 + 0.86 * Math.pow(h, 1.15);
+    ps.vPhi[i] = R() < 0.75 ? Math.floor(R() * 3) * (TAU / 3) + (R() - 0.5) * 0.9 : R() * TAU;
+    ps.vRf[i] = 0.75 + R() * 0.5;
+    // wave: 6 stacked layers in depth
+    const wl = Math.floor(R() * 6);
+    ps.wLayer[i] = wl; ps.wX[i] = (R() * 2 - 1) * WAVE_W;
+    ps.wY[i] = (wl - 2.5) * 0.95 + (R() - 0.5) * 0.4; ps.wZ[i] = (wl - 2.5) * 0.8 + (R() - 0.5) * 1.3;
+    // idle: dense-core ellipsoid cloud with Lissajous orbits
+    const ir = Math.pow(R(), 0.8), iz = R() * 2 - 1, ia = R() * TAU, is = Math.sqrt(1 - iz * iz);
+    ps.iC[i3] = is * Math.cos(ia) * ir; ps.iC[i3 + 1] = iz * ir; ps.iC[i3 + 2] = is * Math.sin(ia) * ir;
+    ps.iA[i] = 0.25 + R() * 0.8;
+    for (let q = 0; q < 3; q++) { ps.iF[i3 + q] = 0.12 + R() * 0.4; ps.iP[i3 + q] = R() * TAU; }
+  }
+  genHeart(ps, R);
 
-    modeButtons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const m = btn.dataset.mode;
-        applyMode(m, m !== 'IDLE');
-      });
-    });
+  let off = 0;
+  for (let m = 0; m < TYPE_DEF.length; m++) {
+    const def = TYPE_DEF[m], geo = SHARD_BUILDERS[m]();
+    const glow = new THREE.InstancedBufferAttribute(new Float32Array(counts[m]), 1);
+    glow.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aGlow', glow);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: def.metal, roughness: def.rough, envMapIntensity: 1.3 });
+    patchMaterial(mat);
+    const mesh = new THREE.InstancedMesh(geo, mat, counts[m]);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    mesh.setColorAt(0, COL.tmp.set(0xffffff));   // allocates instanceColor before first compile
+    scene.add(mesh);
+    ps.meshes.push(mesh); ps.glowAttrs.push(glow); ps.offsets.push(off); off += counts[m];
+  }
+  PS = ps;
+  sim.switchT = sim.t;
+  updateSizeFactor(); applyCounts(); applyPalette();
+}
+function applyCounts() {
+  if (!PS) return;
+  const f = clamp(state.density * perf.scale, 0.1, 1); let a = 0;
+  PS.meshes.forEach((m, k) => { m.count = Math.max(1, Math.floor(PS.counts[k] * f)); a += m.count; });
+  PS.active = a;
+}
+function setFormation(id) {
+  if (!PS || id === sim.form) return;
+  sim.form = id; sim.switchT = sim.t;
+  const vel = PS.vel, delay = PS.delay, n = PS.N, kick = id === FORM.IDLE ? 1.2 : 2.6;
+  for (let i = 0; i < n; i++) {            // disassembly burst + staggered re-assembly
+    const i3 = i * 3;
+    const x = Math.random() * 2 - 1, y = Math.random() * 2 - 1, z = Math.random() * 2 - 1;
+    const s = kick * (0.35 + Math.random()) / (Math.sqrt(x * x + y * y + z * z) || 1);
+    vel[i3] += x * s; vel[i3 + 1] += y * s; vel[i3 + 2] += z * s;
+    delay[i] = Math.random() * 0.45;
+  }
+  markFormUI();
+}
+function setRotAA(out, o, ax, ay, az, a) {
+  const c = Math.cos(a), s = Math.sin(a), t = 1 - c;
+  out[o] = t * ax * ax + c;       out[o + 1] = t * ax * ay - s * az; out[o + 2] = t * ax * az + s * ay;
+  out[o + 3] = t * ax * ay + s * az; out[o + 4] = t * ay * ay + c;   out[o + 5] = t * ay * az - s * ax;
+  out[o + 6] = t * ax * az - s * ay; out[o + 7] = t * ay * az + s * ax; out[o + 8] = t * az * az + c;
+}
+function heartBeat(t) {                    // lub-dub
+  const ph = (t % 1.05) / 1.05, a = (ph - 0.06) / 0.06, b = (ph - 0.30) / 0.07;
+  return Math.min(1, Math.exp(-a * a) + 0.6 * Math.exp(-b * b));
+}
+const SD = { v: 0 };
+function smoothDamp(cur, target, vel, smoothTime, dt) {
+  const omega = 2 / Math.max(0.0001, smoothTime), x = omega * dt;
+  const e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = cur - target, temp = (vel + omega * change) * dt;
+  SD.v = (vel - omega * temp) * e;
+  return target + (change + temp) * e;
+}
 
-    function updatePointer(clientX, clientY) {
-      const nx = (clientX / window.innerWidth) - 0.5;
-      const ny = 0.5 - (clientY / window.innerHeight);
-      target.set(nx * bounds.width * 0.85, ny * bounds.height * 0.85, 0);
-    }
+function stepParticles(dt) {
+  const ps = PS; if (!ps) return;
+  const dts = Math.min(dt * state.speed, 1 / 18);
+  sim.t += dts;
+  const t = sim.t, tsince = t - sim.switchT, form = sim.form;
+  const { pos, vel, axis, ang, spin, sc, kSpr, zeta, delay, jamp, jfreq, jphase, glowBase, lag,
+    sU, sRad, sShell, vLayer, vH, vPhi, vRf, vProf, wLayer, wX, wY, wZ, hP, iC, iA, iF, iP } = ps;
+  const ox = sim.cx * sim.follow, oy = sim.cy * sim.follow, oz = sim.cz * sim.follow;
+  const hvx = sim.cvx, hvy = sim.cvy;
+  const kG = sim.kG, glowG = sim.glowG, spinG = sim.spinG;
+  const jAmpMul = 1 + 4 * (sim.turb + 0.9 * Math.exp(-tsince * 1.6));
+  // hand-velocity lean (+ vortex precession)
+  const useTilt = form !== 0;
+  let rx = sim.tiltX, rz = sim.tiltZ;
+  if (form === 2) { rx += 0.14 * Math.sin(t * 0.55); rz += 0.12 * Math.cos(t * 0.43); }
+  const cxr = Math.cos(rx), sxr = Math.sin(rx), czr = Math.cos(rz), szr = Math.sin(rz);
+  const T0 = czr, T1 = -szr * cxr, T2 = szr * sxr, T3 = szr, T4 = czr * cxr, T5 = -czr * sxr, T7 = sxr, T8 = cxr;
+  // per-formation per-frame constants
+  let breath = 1, expand = 0, corePulse = 1;
+  if (form === 1) {
+    for (let k = 0; k < 4; k++) setRotAA(SR, k * 9, SAX[k * 3], SAX[k * 3 + 1], SAX[k * 3 + 2], t * SW[k] + k * 1.3);
+    breath = 1 + 0.15 * Math.sin(t * 1.25) + 0.05 * Math.sin(t * 3.1 + 1.0);
+    expand = 0.38 * Math.exp(-3.2 * tsince);
+    corePulse = 0.7 + 0.3 * Math.sin(t * 2.4);
+  }
+  let hScale = 1, cyH = 1, syH = 0, beat = 0;
+  if (form === 4) { beat = heartBeat(t); hScale = 1 + 0.12 * beat; const yaw = 0.5 * Math.sin(t * 0.5); cyH = Math.cos(yaw); syH = Math.sin(yaw); }
+  const IW = view.halfW * 0.9, IH = view.halfH * 0.8, IZ = 5.5;
+  const iyaw = t * 0.045, cyI = Math.cos(iyaw), syI = Math.sin(iyaw);
 
-    let cameraActive = false;
-    window.addEventListener('pointermove', (e) => {
-      if (!cameraActive && e.target.tagName !== 'BUTTON') updatePointer(e.clientX, e.clientY);
-    });
-    window.addEventListener('touchmove', (e) => {
-      if (!cameraActive && e.touches.length > 0 && e.target.tagName !== 'BUTTON') {
-        updatePointer(e.touches[0].clientX, e.touches[0].clientY);
-      }
-    }, { passive: true });
-
-    // ==========================================
-    // 5. HAND TRACKING + WAVE & HEART GESTURES
-    // ==========================================
-    const camBtn = document.getElementById('cam-btn');
-    const videoEl = document.getElementById('webcam');
-
-    let mediaStream = null;
-    let handLandmarker = null;
-    let lastVideoTime = -1;
-    let lastDetectTime = 0;
-    let lastTimestampSent = 0;
-
-    let pendingMode = 'IDLE';
-    let pendingGestureFlag = false;
-    let modeStreak = 0;
-
-    // Track horizontal/vertical hand motion for WAVE gesture
-    const palmHistory = [];
-    let lastHandSeenTime = 0;
-
-    function dist2D(a, b) {
-      return Math.hypot(a.x - b.x, a.y - b.y);
-    }
-
-    function isWaveMotion(palmX, palmY, now) {
-      palmHistory.push({ x: palmX, y: palmY, t: now });
-      while (palmHistory.length > 0 && (now - palmHistory[0].t) > 950) {
-        palmHistory.shift();
-      }
-      if (palmHistory.length < 5) return false;
-
-      let minX = 1, maxX = 0, minY = 1, maxY = 0, flips = 0, lastDir = 0;
-      for (let i = 1; i < palmHistory.length; i++) {
-        const dx = palmHistory[i].x - palmHistory[i - 1].x;
-        const dy = palmHistory[i].y - palmHistory[i - 1].y;
-        minX = Math.min(minX, palmHistory[i].x);
-        maxX = Math.max(maxX, palmHistory[i].x);
-        minY = Math.min(minY, palmHistory[i].y);
-        maxY = Math.max(maxY, palmHistory[i].y);
-
-        if (Math.abs(dx) > 0.018) {
-          const dir = Math.sign(dx);
-          if (lastDir !== 0 && dir !== lastDir) flips++;
-          lastDir = dir;
+  for (let m = 0; m < ps.meshes.length; m++) {
+    const mesh = ps.meshes[m], arr = mesh.instanceMatrix.array, garr = ps.glowAttrs[m].array;
+    const off = ps.offsets[m], cnt = mesh.count, bsz = TYPE_DEF[m].size * sim.sizeFactor;
+    for (let j = 0; j < cnt; j++) {
+      const i = off + j, i3 = i * 3;
+      let lx = 0, ly = 0, lz = 0, gx = 0;
+      switch (form) {
+        case 0: {   // FREE NANO DRIFT
+          const A = iA[i];
+          const ix = iC[i3] * IW + A * Math.sin(t * iF[i3] + iP[i3]);
+          ly = iC[i3 + 1] * IH + A * Math.sin(t * iF[i3 + 1] + iP[i3 + 1]);
+          const iz = iC[i3 + 2] * IZ + A * Math.sin(t * iF[i3 + 2] + iP[i3 + 2]);
+          lx = ix * cyI + iz * syI; lz = -ix * syI + iz * cyI;
+          break;
+        }
+        case 1: {   // NANO BURST: rotating metallic shells around a core
+          const k = sShell[i], ux = sU[i3], uy = sU[i3 + 1], uz = sU[i3 + 2], o = k * 9;
+          const rr = sRad[i] * breath * (1 + expand) * (1 + 0.035 * Math.sin(uy * 7 + t * 3.0 + k * 1.7));
+          lx = (SR[o] * ux + SR[o + 1] * uy + SR[o + 2] * uz) * rr;
+          ly = (SR[o + 3] * ux + SR[o + 4] * uy + SR[o + 5] * uz) * rr;
+          lz = (SR[o + 6] * ux + SR[o + 7] * uy + SR[o + 8] * uz) * rr;
+          gx = k === 0 ? 0.5 * corePulse : (k === 1 ? 0.16 * corePulse : 0);
+          break;
+        }
+        case 2: {   // STORM VORTEX: layered spiral funnel
+          const L = vLayer[i], h = vH[i], ph = vPhi[i];
+          const va = ph + VTW * h + t * VW[L] * (1.7 - 1.1 * h);
+          const vr = vRf[i] * VR[L] * vProf[i] * (1 + 0.07 * Math.sin(t * 2.2 + h * 9 + ph));
+          lx = vr * Math.cos(va); lz = vr * Math.sin(va);
+          ly = (h - 0.5) * VORTEX_H + 0.18 * Math.sin(t * 1.3 + ph * 2);
+          break;
+        }
+        case 3: {   // ENERGY WAVE: layered Gerstner ocean travelling along +x
+          const l = wLayer[i], x0 = wX[i];
+          const A = WA[l] * (0.6 + 0.4 * Math.cos(x0 * 0.24));
+          const th = WK[l] * x0 + wZ[i] * 0.35 - t * WS[l] + WP[l], s1 = Math.sin(th);
+          lx = x0 + 0.55 * A * Math.cos(th);
+          ly = wY[i] + A * s1 + 0.22 * A * Math.sin(2.3 * th + t * 0.4);
+          lz = wZ[i] + 0.3 * Math.sin(th * 0.5 + t * 0.5);
+          gx = s1 > 0 ? 0.25 * s1 : 0;
+          break;
+        }
+        default: {  // 4: VOLUMETRIC HEART with heartbeat
+          const bx = hP[i3] * hScale, by = hP[i3 + 1] * hScale, bz = hP[i3 + 2] * hScale;
+          lx = bx * cyH + bz * syH; ly = by; lz = -bx * syH + bz * cyH;
+          gx = 0.22 * beat;
+          break;
         }
       }
-      const spanX = maxX - minX;
-      const spanY = maxY - minY;
-      return (spanX > 0.16 && flips >= 2) || (spanX > 0.24 && spanY < 0.14);
+      // local → world
+      let wx, wy, wz;
+      if (useTilt) { wx = T0 * lx + T1 * ly + T2 * lz + ox; wy = T3 * lx + T4 * ly + T5 * lz + oy; wz = T7 * ly + T8 * lz + oz; }
+      else { wx = lx + ox; wy = ly + oy; wz = lz + oz; }
+      // micro-movement (always alive; amplified by hand speed & transitions)
+      const jt = t * jfreq[i] + jphase[i], ja = jamp[i] * jAmpMul;
+      wx += ja * Math.sin(jt); wy += ja * Math.sin(jt * 1.31 + 1.7); wz += ja * Math.sin(jt * 0.87 + 3.1);
+      // spring-damper with per-particle inertia and staggered activation
+      let px = pos[i3], py = pos[i3 + 1], pz = pos[i3 + 2];
+      let vx = vel[i3], vy = vel[i3 + 1], vz = vel[i3 + 2];
+      let u = (tsince - delay[i]) * 1.45; u = u < 0 ? 0 : (u > 1 ? 1 : u);
+      const kk = kSpr[i] * kG * (0.1 + 0.9 * u * u * (3 - 2 * u));
+      const cc = 2 * zeta[i] * Math.sqrt(kk);
+      const ff = (lag[i] - 1) * 0.5 * cc;          // some particles lead, some trail the hand
+      vx += (kk * (wx - px) - cc * vx + ff * hvx) * dts;
+      vy += (kk * (wy - py) - cc * vy + ff * hvy) * dts;
+      vz += (kk * (wz - pz) - cc * vz) * dts;
+      const sp2 = vx * vx + vy * vy + vz * vz;
+      if (sp2 > MAXV2) { const s = MAXV / Math.sqrt(sp2); vx *= s; vy *= s; vz *= s; }
+      px += vx * dts; py += vy * dts; pz += vz * dts;
+      pos[i3] = px; pos[i3 + 1] = py; pos[i3 + 2] = pz; vel[i3] = vx; vel[i3 + 1] = vy; vel[i3 + 2] = vz;
+      // tumble while travelling, calm micro-rotation once assembled
+      const spinMul = (0.22 + (sp2 > 50 ? 3.0 : sp2 * 0.06)) * spinG;
+      const rot = ang[i] + spin[i] * spinMul * dts; ang[i] = rot;
+      const kx = axis[i3], ky = axis[i3 + 1], kz = axis[i3 + 2];
+      const c = Math.cos(rot), s = Math.sin(rot), tt = 1 - c;
+      const sx = sc[i3] * bsz, sy = sc[i3 + 1] * bsz, sz = sc[i3 + 2] * bsz, o16 = j * 16;
+      arr[o16] = (tt * kx * kx + c) * sx;        arr[o16 + 1] = (tt * kx * ky + s * kz) * sx; arr[o16 + 2] = (tt * kx * kz - s * ky) * sx; arr[o16 + 3] = 0;
+      arr[o16 + 4] = (tt * kx * ky - s * kz) * sy; arr[o16 + 5] = (tt * ky * ky + c) * sy;     arr[o16 + 6] = (tt * ky * kz + s * kx) * sy; arr[o16 + 7] = 0;
+      arr[o16 + 8] = (tt * kx * kz + s * ky) * sz; arr[o16 + 9] = (tt * ky * kz - s * kx) * sz; arr[o16 + 10] = (tt * kz * kz + c) * sz; arr[o16 + 11] = 0;
+      arr[o16 + 12] = px; arr[o16 + 13] = py; arr[o16 + 14] = pz; arr[o16 + 15] = 1;
+      // sparse emissive "energy nodes" + formation highlights + travel glints
+      garr[j] = glowBase[i] * (0.6 + 0.4 * Math.sin(jt * 1.9 + 2.0)) * glowG + gx * glowG + (sp2 > 16 ? Math.min((sp2 - 16) * 0.003, 0.12) : 0);
     }
+    mesh.instanceMatrix.needsUpdate = true;
+    ps.glowAttrs[m].needsUpdate = true;
+  }
+}
 
-    function detectHandGesture(lm, now) {
-      const wrist = lm[0];
-      const thumbTip = lm[4];
-      const indexTip = lm[8];
-      const middleTip = lm[12];
-      const ringTip = lm[16];
-      const pinkyTip = lm[20];
+/* ================================================================
+   6. GESTURE RECOGNITION (pure geometry — independent of animation)
+   ================================================================ */
+// MediaPipe landmarks: 0 wrist | thumb 1-4 | index 5-8 | middle 9-12 | ring 13-16 | pinky 17-20
+const FINGER_IDX = [[5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
+const GESTURES = ['open', 'fist', 'peace', 'heart'];
+const GESTURE_FORM = { open: FORM.SPHERE, fist: FORM.VORTEX, peace: FORM.WAVE, heart: FORM.HEART };
+const GLABEL = { open: '✋ Open Palm · Nano Burst', fist: '✊ Closed Fist · Storm Vortex', peace: '✌ Two Fingers · Energy Wave', heart: '♥ Finger Heart' };
+const GCFG = {
+  thr: { open: 0.66, fist: 0.66, peace: 0.66, heart: 0.58 },
+  margin: 0.10, enterMs: 110, switchMs: 240, cooldownMs: 320, exitThr: 0.36, exitMs: 700,
+  graceMs: 450, idleMs: 1600, lmAlpha: 0.6, featAlpha: 0.55
+};
+function gd(P, a, b) { const i = a * 3, j = b * 3, x = P[i] - P[j], y = P[i + 1] - P[j + 1], z = P[i + 2] - P[j + 2]; return Math.sqrt(x * x + y * y + z * z); }
+function gAng(P, a, b, c) {   // angle at joint b (degrees); 180 = straight
+  const ax = P[a * 3] - P[b * 3], ay = P[a * 3 + 1] - P[b * 3 + 1], az = P[a * 3 + 2] - P[b * 3 + 2];
+  const cx = P[c * 3] - P[b * 3], cy = P[c * 3 + 1] - P[b * 3 + 1], cz = P[c * 3 + 2] - P[b * 3 + 2];
+  const n = Math.sqrt(ax * ax + ay * ay + az * az) * Math.sqrt(cx * cx + cy * cy + cz * cz);
+  if (n < 1e-9) return 180;
+  return Math.acos(clamp((ax * cx + ay * cy + az * cz) / n, -1, 1)) * 57.29578;
+}
+// Finger extension 0..1 from joint angles, straightness, wrist-reach ratio and palm-normalised reach.
+function fingerExt(P, f, palm) {
+  const mcp = f[0], pip = f[1], dip = f[2], tip = f[3];
+  const angPip = gAng(P, mcp, pip, dip), angDip = gAng(P, pip, dip, tip);
+  const bone = gd(P, mcp, pip) + gd(P, pip, dip) + gd(P, dip, tip);
+  const straight = gd(P, mcp, tip) / Math.max(bone, 1e-6);
+  const ratio = gd(P, 0, tip) / Math.max(gd(P, 0, pip), 1e-6);
+  const reach = gd(P, 0, tip) / palm;
+  return 0.30 * sstep(angPip, 100, 160) + 0.10 * sstep(angDip, 110, 165) + 0.22 * sstep(straight, 0.55, 0.9) +
+         0.20 * sstep(ratio, 0.88, 1.2) + 0.18 * sstep(reach, 1.15, 1.65);
+}
+function thumbExt(P, palm) {
+  return 0.2 * sstep(gAng(P, 2, 3, 4), 125, 165) + 0.1 * sstep(gAng(P, 1, 2, 3), 125, 165) +
+         0.3 * sstep(gd(P, 4, 5) / palm, 0.45, 0.95) + 0.4 * sstep(gd(P, 4, 17) / palm, 0.9, 1.4);
+}
+class OneEuro {   // adaptive low-pass: smooth when still, responsive when moving
+  constructor(minCutoff, beta, dCutoff) { this.minCutoff = minCutoff; this.beta = beta; this.dCutoff = dCutoff; this.reset(); }
+  reset() { this.xp = 0; this.dxp = 0; this.tp = null; }
+  static alpha(cutoff, dt) { const tau = 1 / (TAU * cutoff); return 1 / (1 + tau / dt); }
+  filter(x, t) {
+    if (this.tp === null) { this.xp = x; this.dxp = 0; this.tp = t; return x; }
+    const dt = Math.max(t - this.tp, 1e-3), dx = (x - this.xp) / dt;
+    const ad = OneEuro.alpha(this.dCutoff, dt), dxh = ad * dx + (1 - ad) * this.dxp;
+    const a = OneEuro.alpha(this.minCutoff + this.beta * Math.abs(dxh), dt);
+    const xh = a * x + (1 - a) * this.xp;
+    this.xp = xh; this.dxp = dxh; this.tp = t; return xh;
+  }
+}
+const gs = {   // public gesture state consumed by the animation layer
+  present: false, lostMs: 1e9, gesture: null, confidence: 0, best: null, bestScore: 0,
+  nx: 0.5, ny: 0.5, palm: 0.2, hand: '', scores: { open: 0, fist: 0, peace: 0, heart: 0 }, dbg: ''
+};
+const gestureEngine = (() => {
+  const RAW = new Float32Array(63), LS = new Float32Array(63), ext = new Float32Array(5);
+  const fx = new OneEuro(1.2, 8.0, 1.0), fy = new OneEuro(1.2, 8.0, 1.0);
+  let hasLS = false, hasFeat = false, palmInit = false, lastSeen = -1e9, mirror = true;
+  let pinch = 1, pinchMid = 0, pending = null, pendingSince = 0, pendingFrames = 0, lastSwitch = -1e9, weakSince = 0;
 
-      const handSize = Math.max(0.08, dist2D(wrist, lm[9]));
-      const dThumbIndex = dist2D(thumbTip, indexTip) / handSize;
-
-      const isIndexUp  = dist2D(wrist, indexTip)  > dist2D(wrist, lm[6])  * 1.09 && dist2D(wrist, indexTip)  > dist2D(wrist, lm[5])  * 1.18;
-      const isMiddleUp = dist2D(wrist, middleTip) > dist2D(wrist, lm[10]) * 1.09 && dist2D(wrist, middleTip) > dist2D(wrist, lm[9])  * 1.18;
-      const isRingUp   = dist2D(wrist, ringTip)   > dist2D(wrist, lm[14]) * 1.09 && dist2D(wrist, ringTip)   > dist2D(wrist, lm[13]) * 1.18;
-      const isPinkyUp  = dist2D(wrist, pinkyTip)  > dist2D(wrist, lm[18]) * 1.09 && dist2D(wrist, pinkyTip)  > dist2D(wrist, lm[17]) * 1.18;
-      const isThumbOut = dist2D(lm[17], thumbTip) > dist2D(lm[17], lm[2]) * 1.15;
-
-      // 1. Heart gesture (Korean finger heart or I Love You sign) -> Red Heart ❤️
-      const isLoveSign = isIndexUp && isPinkyUp && !isMiddleUp && !isRingUp && isThumbOut;
-      const indexAboveKnuckle = dist2D(wrist, indexTip) > dist2D(wrist, lm[5]) * 1.04;
-      const isFingerHeart = (dThumbIndex < 0.42) && indexAboveKnuckle && !isMiddleUp && !isRingUp && !isPinkyUp;
-
-      if (isLoveSign || isFingerHeart) {
-        return { mode: 'HEART_FORM', hasGesture: true, info: 'Heart Gesture ❤️ (Normal Speed)' };
-      }
-
-      // 2. Wave gesture -> Dynamic Wave 🌊
-      if (isWaveMotion(lm[9].x, lm[9].y, now)) {
-        return { mode: 'WAVE', hasGesture: true, info: 'Wave Gesture 🌊 (Normal Speed)' };
-      }
-
-      const upCount = [isIndexUp, isMiddleUp, isRingUp, isPinkyUp].filter(Boolean).length;
-
-      // 3. Closed Fist -> Storm Vortex
-      if (upCount === 0) {
-        return { mode: 'STORM', hasGesture: true, info: 'Fist Gesture ✊ (Normal Speed)' };
-      }
-
-      // 4. Open Palm held steady -> Nova Core
-      if (upCount >= 4) {
-        return { mode: 'BURST', hasGesture: true, info: 'Palm Gesture 🖐️ (Normal Speed)' };
-      }
-
-      // 5. No clear gesture -> Slow free movement
-      return { mode: 'IDLE', hasGesture: false, info: 'Koi gesture nahi — slow free movement' };
+  function resetTemporal() {
+    hasLS = false; hasFeat = false; palmInit = false; pending = null; weakSince = 0;
+    fx.reset(); fy.reset(); gs.gesture = null; gs.confidence = 0;
+  }
+  function computeScores() {
+    const X = (e) => sstep(e, 0.35, 0.8), C = (e) => sstep(1 - e, 0.35, 0.8);   // saturating "extended" / "curled"
+    const xI = X(ext[1]), xM = X(ext[2]), xR = X(ext[3]), xP = X(ext[4]);
+    const cI = C(ext[1]), cM = C(ext[2]), cR = C(ext[3]), cP = C(ext[4]);
+    const S = gs.scores;
+    S.open = 0.5 * ((xI + xM + xR + xP) / 4) + 0.5 * Math.min(xI, xM, xR, xP);
+    S.peace = 0.5 * ((xI + xM + cR + cP) / 4) + 0.5 * Math.min(xI, xM, cR, cP);
+    // finger heart: thumb/index tips touch or cross (palm-normalised), tips held away from the wrist,
+    // index partly bent (not a closed fist), middle/ring/pinky curled
+    const pinchS = 1 - sstep(pinch, 0.22, 0.45), farS = sstep(pinchMid, 1.0, 1.3);
+    S.heart = Math.min(pinchS, cM, cR, cP, sstep(ext[1], 0.10, 0.30), farS);
+    const thumbPen = 1 - 0.3 * sstep(ext[0], 0.75, 0.95);
+    S.fist = (0.5 * ((cI + cM + cR + cP) / 4) + 0.5 * Math.min(cI, cM, cR, cP)) * thumbPen * (1 - 0.8 * S.heart);
+  }
+  function arbitrate(now) {
+    let best = null, bs = 0, second = 0;
+    for (const g of GESTURES) { const s = gs.scores[g]; if (s > bs) { second = bs; bs = s; best = g; } else if (s > second) second = s; }
+    gs.best = best; gs.bestScore = bs;
+    const cand = (best && bs >= GCFG.thr[best] && bs - second >= GCFG.margin) ? best : null;
+    const cur = gs.gesture;
+    if (cur) {   // exit only after a sustained weak score
+      if (gs.scores[cur] < GCFG.exitThr) { if (!weakSince) weakSince = now; if (now - weakSince > GCFG.exitMs) { gs.gesture = null; weakSince = 0; } }
+      else weakSince = 0;
     }
-
-    async function loadHandModel() {
-      if (handLandmarker) return handLandmarker;
-      statusText.textContent = 'AI Hand model load ho raha hai (5-10 sec)...';
-      const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
-      const { FilesetResolver, HandLandmarker } = vision;
-
-      const filesetResolver = await FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
-      );
-      const modelUrl = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
-
-      try {
-        handLandmarker = await HandLandmarker.createFromOptions(filesetResolver, {
-          baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' },
-          runningMode: 'VIDEO',
-          numHands: 1,
-          minHandDetectionConfidence: 0.45,
-          minHandPresenceConfidence: 0.45,
-          minTrackingConfidence: 0.45
-        });
-      } catch (gpuErr) {
-        handLandmarker = await HandLandmarker.createFromOptions(filesetResolver, {
-          baseOptions: { modelAssetPath: modelUrl, delegate: 'CPU' },
-          runningMode: 'VIDEO',
-          numHands: 1,
-          minHandDetectionConfidence: 0.45,
-          minHandPresenceConfidence: 0.45,
-          minTrackingConfidence: 0.45
-        });
-      }
-      return handLandmarker;
-    }
-
-    async function startCamera() {
-      if (!window.isSecureContext) {
-        updateCameraAccessUI(false);
-        statusText.textContent = 'Camera sirf HTTPS par chalta hai (GitHub Pages link use karo).';
-        return;
-      }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        updateCameraAccessUI(false);
-        statusText.textContent = 'Is browser me camera blocked hai. Chrome use karo.';
-        return;
-      }
-
-      camBtn.disabled = true;
-      try {
-        statusText.textContent = 'Camera access liya ja raha hai...';
-        mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'user' }, width: { ideal: 320 }, height: { ideal: 240 } },
-          audio: false
-        });
-
-        mediaStream.getVideoTracks().forEach(track => {
-          track.onended = () => stopCamera();
-        });
-
-        videoEl.srcObject = mediaStream;
-        videoEl.setAttribute('playsinline', '');
-        videoEl.muted = true;
-        await videoEl.play();
-
-        await new Promise((resolve) => {
-          if (videoEl.videoWidth > 0) return resolve();
-          const done = () => resolve();
-          videoEl.onloadedmetadata = done;
-          videoEl.onloadeddata = done;
-          setTimeout(done, 1200);
-        });
-
-        updateCameraAccessUI(true);
-        await loadHandModel();
-
-        cameraActive = true;
-        lastVideoTime = -1;
-        lastHandSeenTime = performance.now();
-        camBtn.textContent = 'Stop Camera';
-        camBtn.classList.add('running');
-        statusText.textContent = 'Koi gesture nahi — slow free movement active';
-      } catch (err) {
-        stopCamera();
-        statusText.textContent = 'Camera permission denied ya error: ' + (err.message || err.name);
-      } finally {
-        camBtn.disabled = false;
+    if (!cand || cand === gs.gesture) { pending = null; }
+    else {
+      if (pending !== cand) { pending = cand; pendingSince = now; pendingFrames = 0; }
+      pendingFrames++;
+      const dwell = gs.gesture ? GCFG.switchMs : GCFG.enterMs;
+      const beats = !gs.gesture || gs.scores[cand] > gs.scores[gs.gesture] + 0.12;
+      if (now - pendingSince >= dwell && pendingFrames >= 2 && now - lastSwitch >= GCFG.cooldownMs && beats) {
+        gs.gesture = cand; lastSwitch = now; pending = null; weakSince = 0;
       }
     }
+    const target = gs.gesture ? gs.scores[gs.gesture] : 0;
+    gs.confidence += (target - gs.confidence) * 0.4;
+  }
+  function ingest(res, now, vw, vh) {
+    const list = res && res.landmarks;
+    if (!list || !list.length) return;
+    const il = list[0], wl = res.worldLandmarks && res.worldLandmarks[0];
+    const hd = ((res.handedness || res.handednesses || [])[0] || [])[0];
+    if (hd && hd.score < 0.4) return;
+    if (now - lastSeen > GCFG.graceMs) resetTemporal();
+    lastSeen = now;
+    // metric world landmarks (size/distance invariant) → fall back to aspect-corrected image landmarks
+    if (wl && wl.length >= 21) { for (let k = 0; k < 21; k++) { RAW[3 * k] = wl[k].x; RAW[3 * k + 1] = wl[k].y; RAW[3 * k + 2] = wl[k].z; } }
+    else { const asp = vw / vh; for (let k = 0; k < 21; k++) { RAW[3 * k] = il[k].x * asp; RAW[3 * k + 1] = il[k].y; RAW[3 * k + 2] = il[k].z * asp; } }
+    const a = hasLS ? GCFG.lmAlpha : 1;
+    for (let k = 0; k < 63; k++) LS[k] += (RAW[k] - LS[k]) * a;
+    hasLS = true;
+    const palm = (gd(LS, 0, 5) + gd(LS, 0, 9) + gd(LS, 0, 13)) / 3;
+    if (palm < 1e-5) return;
+    const fa = hasFeat ? GCFG.featAlpha : 1;
+    for (let f = 0; f < 4; f++) ext[f + 1] += (fingerExt(LS, FINGER_IDX[f], palm) - ext[f + 1]) * fa;
+    ext[0] += (thumbExt(LS, palm) - ext[0]) * fa;
+    const rawPinch = Math.min(gd(LS, 4, 8), gd(LS, 4, 7), gd(LS, 3, 8) * 1.1) / palm;
+    const mx = (LS[12] + LS[24]) * 0.5 - LS[0], my = (LS[13] + LS[25]) * 0.5 - LS[1], mz = (LS[14] + LS[26]) * 0.5 - LS[2];
+    const rawMid = Math.sqrt(mx * mx + my * my + mz * mz) / palm;
+    if (hasFeat) { pinch += (rawPinch - pinch) * fa; pinchMid += (rawMid - pinchMid) * fa; } else { pinch = rawPinch; pinchMid = rawMid; }
+    hasFeat = true;
+    computeScores(); arbitrate(now);
+    // palm-centre position (mirrored for selfie camera) with adaptive smoothing
+    let sx = 0, sy = 0;
+    for (const k of [0, 5, 9, 13, 17]) { sx += il[k].x; sy += il[k].y; }
+    sx /= 5; sy /= 5;
+    gs.nx = fx.filter(mirror ? 1 - sx : sx, now / 1000); gs.ny = fy.filter(sy, now / 1000);
+    const pw = Math.hypot((il[0].x - il[9].x) * vw, (il[0].y - il[9].y) * vh) / vh;
+    if (!palmInit) { gs.palm = pw; palmInit = true; } else gs.palm += (pw - gs.palm) * 0.15;
+    // MediaPipe assumes a mirrored image; we feed the raw frame, so the label is flipped.
+    gs.hand = hd ? (hd.categoryName === 'Left' ? 'Right' : 'Left') : '';
+    if (DEBUG) gs.dbg = 'o' + gs.scores.open.toFixed(2) + ' f' + gs.scores.fist.toFixed(2) + ' p' + gs.scores.peace.toFixed(2) + ' h' + gs.scores.heart.toFixed(2) +
+      '\next ' + Array.from(ext, e => e.toFixed(2)).join(' ') + '\npinch ' + pinch.toFixed(2) + ' mid ' + pinchMid.toFixed(2);
+  }
+  function update(now) {
+    gs.lostMs = now - lastSeen;
+    gs.present = gs.lostMs <= GCFG.graceMs;
+    if (!gs.present && (gs.gesture || gs.confidence)) { gs.gesture = null; gs.confidence = 0; gs.bestScore = 0; pending = null; }
+  }
+  function reset() { lastSeen = -1e9; resetTemporal(); gs.present = false; gs.lostMs = 1e9; gs.bestScore = 0; }
+  return { ingest, update, reset, setMirror: (m) => { mirror = m; } };
+})();
 
-    function stopCamera() {
-      cameraActive = false;
-      palmHistory.length = 0;
-      if (mediaStream) {
-        mediaStream.getTracks().forEach(t => t.stop());
-        mediaStream = null;
-      }
-      videoEl.srcObject = null;
-      updateCameraAccessUI(false);
-      applyMode('IDLE', false);
-      camBtn.textContent = 'Start Hand Camera';
-      camBtn.classList.remove('running');
-      statusText.textContent = 'Koi gesture nahi — slow free movement active';
-    }
-
-    camBtn.addEventListener('click', () => {
-      if (cameraActive) stopCamera();
-      else startCamera();
+/* ================================================================
+   7/8. HAND TRACKING (MediaPipe Tasks Vision) & CAMERA MANAGEMENT
+   ================================================================ */
+const cam = { video: $('cam'), stream: null, state: 'off', token: 0, mirror: true };
+const handTracker = {
+  lm: null, loading: null, mod: null, delegate: '', switching: false,
+  lastVideoTime: -1, lastDetect: 0, lastTs: 0, avgMs: 12, baseInterval: 50, interval: 50, errors: 0,
+  async ensure() {
+    if (this.lm) return;
+    if (!this.loading) this.loading = this._init(false).finally(() => { this.loading = null; });
+    await this.loading;
+  },
+  async _init(forceCpu) {
+    if (!this.mod) this.mod = await import(MP_BASE + '/vision_bundle.mjs');
+    const fileset = await this.mod.FilesetResolver.forVisionTasks(MP_BASE + '/wasm');
+    const make = (delegate) => this.mod.HandLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: MP_MODEL, delegate },
+      runningMode: 'VIDEO', numHands: 1,
+      minHandDetectionConfidence: 0.55, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5
     });
-
-    function commitDetectedMode(nextMode, hasGesture) {
-      if (nextMode === pendingMode && hasGesture === pendingGestureFlag) {
-        modeStreak++;
-        const requiredFrames = nextMode === 'IDLE' ? 6 : 2;
-        if (modeStreak >= requiredFrames) {
-          applyMode(nextMode, hasGesture);
-        }
-      } else {
-        pendingMode = nextMode;
-        pendingGestureFlag = hasGesture;
-        modeStreak = 1;
-      }
+    let lm = null, used = '';
+    if (!forceCpu) { try { lm = await make('GPU'); used = 'GPU'; } catch (e) { console.warn('GPU delegate failed → CPU', e); } }
+    if (!lm) { lm = await make('CPU'); used = 'CPU'; }
+    this.lm = lm; this.delegate = used;
+  },
+  async fallbackCpu() {
+    if (this.delegate === 'CPU' || this.switching) return;
+    this.switching = true;
+    try { if (this.lm) this.lm.close(); } catch (_) {}
+    this.lm = null;
+    try { await this._init(true); this.errors = 0; }
+    catch (e) { console.error(e); stopCamera(); setCamState('error', 'Hand tracking failed'); }
+    finally { this.switching = false; }
+  },
+  reset() { this.lastVideoTime = -1; this.lastDetect = 0; this.errors = 0; },
+  close() { try { if (this.lm) this.lm.close(); } catch (_) {} this.lm = null; this.loading = null; },
+  // called from the single animation loop (no second loop); throttled + adaptive to detection cost
+  tick(now) {
+    if (cam.state !== 'on' || !this.lm || document.hidden) return;
+    const v = cam.video;
+    if (v.readyState < 2 || !v.videoWidth) return;
+    if (now - this.lastDetect < this.interval) return;
+    if (v.currentTime === this.lastVideoTime) return;
+    this.lastVideoTime = v.currentTime; this.lastDetect = now;
+    let ts = Math.round(now); if (ts <= this.lastTs) ts = this.lastTs + 1; this.lastTs = ts;   // strictly increasing
+    const t0 = performance.now(); let res;
+    try { res = this.lm.detectForVideo(v, ts); this.errors = 0; }
+    catch (e) { if (++this.errors >= 4) this.fallbackCpu(); return; }
+    this.avgMs = this.avgMs * 0.9 + (performance.now() - t0) * 0.1;
+    this.interval = Math.max(this.baseInterval, this.avgMs * 1.8);
+    gestureEngine.ingest(res, now, v.videoWidth, v.videoHeight);
+  }
+};
+function setCamState(kind, text) {
+  cam.state = kind;
+  ui.camDot.className = 'dot ' + (kind === 'starting' ? 'busy' : kind);
+  ui.camText.textContent = text;
+  ui.btnCam.disabled = kind === 'starting';
+  ui.btnCam.textContent = kind === 'on' ? 'Stop Camera' : kind === 'starting' ? 'Starting…' : kind === 'error' ? 'Retry Camera' : 'Start Camera';
+}
+function camErrorText(e) {
+  switch (e && e.name) {
+    case 'NotAllowedError': case 'SecurityError': return 'Camera permission denied';
+    case 'NotFoundError': case 'DevicesNotFoundError': return 'No camera found';
+    case 'NotReadableError': case 'TrackStartError': return 'Camera busy (another app?)';
+    case 'OverconstrainedError': return 'Camera mode not supported';
+    default: return (e && e.message) ? e.message : 'Camera error';
+  }
+}
+async function startCamera() {
+  if (cam.state === 'starting' || cam.state === 'on') return;
+  const token = ++cam.token;
+  setCamState('starting', 'Starting camera…');
+  try {
+    if (!window.isSecureContext) throw new Error('Camera needs HTTPS');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Camera API unavailable');
+    const q = QUALITY[state.quality]; let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
+        facingMode: { ideal: state.facing }, width: { ideal: q.camW }, height: { ideal: q.camH }, frameRate: { ideal: 30, max: 30 } } });
+    } catch (e1) {
+      if (e1 && (e1.name === 'OverconstrainedError' || e1.name === 'TypeError')) stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+      else throw e1;
     }
+    if (token !== cam.token) { stream.getTracks().forEach(tr => tr.stop()); return; }
+    cam.stream = stream;
+    const track = stream.getVideoTracks()[0], st = (track && track.getSettings) ? track.getSettings() : {};
+    cam.mirror = st.facingMode !== 'environment';
+    track.onended = () => { if (cam.stream === stream) stopCamera('Camera disconnected'); };
+    cam.video.srcObject = stream;
+    await cam.video.play();
+    if (token !== cam.token) return;
+    setCamState('starting', 'Loading hand model…');
+    await handTracker.ensure();
+    if (token !== cam.token) return;
+    handTracker.reset(); gestureEngine.reset(); gestureEngine.setMirror(cam.mirror);
+    setCamState('on', 'Tracking · show your hand');
+  } catch (err) {
+    console.error(err);
+    if (token === cam.token) { stopCamera(); setCamState('error', camErrorText(err)); }
+  }
+}
+function stopCamera(msg) {
+  cam.token++;
+  const s = cam.stream; cam.stream = null;
+  if (s) s.getTracks().forEach(tr => { tr.onended = null; try { tr.stop(); } catch (_) {} });
+  try { cam.video.pause(); } catch (_) {}
+  cam.video.srcObject = null;
+  handTracker.reset(); gestureEngine.reset();
+  setCamState('off', msg || 'Camera off');
+}
 
-    function runHandDetection(now) {
-      if (!cameraActive || !handLandmarker) return;
-      if (videoEl.readyState < 2 || videoEl.videoWidth === 0) return;
-      if (videoEl.currentTime === lastVideoTime || (now - lastDetectTime) < 45) return;
+/* ================================================================
+   9. UI CONTROLS & HUD
+   ================================================================ */
+function markFormUI() {
+  document.querySelectorAll('#forms button').forEach(b => b.classList.toggle('on', +b.dataset.form === sim.form));
+  ui.formName.textContent = FORM_LABEL[sim.form] + (state.mode === 'manual' ? ' · manual' : '');
+}
+function setMode(m) {
+  state.mode = m;
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  markFormUI();
+}
+let hudCache = {};
+function setText(el, key, txt) { if (hudCache[key] !== txt) { hudCache[key] = txt; el.textContent = txt; } }
+function updateHud() {
+  let name, conf = 0, right = '';
+  if (cam.state !== 'on') name = state.mode === 'manual' ? 'Manual mode' : 'Gestures off';
+  else if (!gs.present) name = 'No hand';
+  else if (gs.gesture) { name = GLABEL[gs.gesture]; conf = gs.confidence; }
+  else { name = 'Hand · analysing…'; conf = gs.bestScore; }
+  if (cam.state === 'on') {
+    ui.camDot.className = 'dot ' + (gs.present ? 'on' : 'warn');
+    setText(ui.camText, 'cam', gs.present ? 'Tracking' + (gs.hand ? ' · ' + gs.hand + ' hand' : '') : 'Searching for hand…');
+    right = handTracker.delegate + ' ' + Math.round(handTracker.avgMs) + 'ms';
+  }
+  setText(ui.gName, 'gn', name);
+  const pct = Math.round(clamp(conf, 0, 1) * 100);
+  setText(ui.gConf, 'gc', cam.state === 'on' && gs.present ? pct + '%' : '—');
+  ui.gBar.style.width = (cam.state === 'on' && gs.present ? pct : 0) + '%';
+  setText(ui.formName, 'fn', FORM_LABEL[sim.form] + (state.mode === 'manual' ? ' · manual' : ''));
+  setText(ui.perf, 'pf', Math.round(perf.fps) + ' fps · ' + (PS ? PS.active : 0) + ' · ' + state.quality + (right ? ' · ' + right : ''));
+  if (DEBUG) setText(ui.gDebug, 'dbg', gs.dbg);
+}
+function initUI() {
+  ui.btnCam.addEventListener('click', () => (cam.state === 'on' ? stopCamera() : startCamera()));
+  $('btnSet').addEventListener('click', () => { const s = $('sheet'); s.hidden = !s.hidden; });
+  document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  document.querySelectorAll('#forms button').forEach(b => b.addEventListener('click', () => { setMode('manual'); setFormation(+b.dataset.form); }));
+  $('speed').addEventListener('input', (e) => { state.speed = +e.target.value; $('speedVal').textContent = state.speed.toFixed(1) + '×'; });
+  $('density').addEventListener('input', (e) => { state.density = +e.target.value / 100; $('densVal').textContent = e.target.value + '%'; applyCounts(); });
+  $('quality').addEventListener('change', (e) => {
+    state.qualitySetting = e.target.value;
+    setQuality(e.target.value === 'auto' ? detectQuality() : e.target.value);
+  });
+  $('facing').addEventListener('change', (e) => {
+    state.facing = e.target.value;
+    if (cam.state === 'on') { stopCamera(); startCamera(); }
+  });
+  const box = $('themes');
+  Object.entries(THEMES).forEach(([id, th]) => {
+    const b = document.createElement('button'); b.className = 'theme'; b.dataset.theme = id; b.setAttribute('aria-label', th.name);
+    b.innerHTML = '<i style="background:' + th.sw + '"></i><span>' + th.name + '</span>';
+    b.addEventListener('click', () => applyTheme(id));
+    box.appendChild(b);
+  });
+  document.querySelectorAll('.theme').forEach(b => b.classList.toggle('on', b.dataset.theme === state.theme));
+  canvas.addEventListener('pointerdown', (e) => { pointer.down = true; setPointer(e); try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+  canvas.addEventListener('pointermove', (e) => { if (pointer.down) setPointer(e); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => canvas.addEventListener(ev, () => { pointer.down = false; }));
+  markFormUI(); setCamState('off', 'Camera off');
+}
+function setPointer(e) { pointer.nx = e.clientX / window.innerWidth; pointer.ny = e.clientY / window.innerHeight; }
+function setQuality(q) {
+  state.quality = q; perf.scale = 1; dprScale = 1; perf.warmUntil = performance.now() + 5000;
+  handTracker.baseInterval = 1000 / QUALITY[q].handHz;
+  resize();
+  buildParticleSystem(QUALITY[q].count);
+}
 
-      lastVideoTime = videoEl.currentTime;
-      lastDetectTime = now;
+/* ================================================================
+   10. ANIMATION LOOP
+   ================================================================ */
+function applyGestureLogic(now) {
+  gestureEngine.update(now);
+  if (state.mode !== 'auto') return;
+  let want = -1;
+  if (gs.present) { if (gs.gesture) want = GESTURE_FORM[gs.gesture]; }            // unrecognised pose → hold formation
+  else if (gs.lostMs > GCFG.idleMs && sim.form !== FORM.IDLE) want = FORM.IDLE;    // idle only after tracking timeout
+  if (want >= 0 && want !== sim.form) setFormation(want);
+}
+function updateControl(dt) {
+  let tx = 0, ty = 0, tz = 0;
+  if (gs.present) {
+    tx = clamp((gs.nx - 0.5) / 0.4, -1, 1) * view.halfW * 0.7;
+    ty = -clamp((gs.ny - 0.5) / 0.4, -1, 1) * view.halfH * 0.6;
+    tz = clamp((gs.palm - 0.2) * 9, -1.5, 2.2);
+  } else if (pointer.down) {
+    tx = (pointer.nx - 0.5) * 2 * view.halfW * 0.8;
+    ty = -(pointer.ny - 0.5) * 2 * view.halfH * 0.7;
+  }
+  sim.cx = smoothDamp(sim.cx, tx, sim.cvx, 0.14, dt); sim.cvx = SD.v;
+  sim.cy = smoothDamp(sim.cy, ty, sim.cvy, 0.14, dt); sim.cvy = SD.v;
+  sim.cz = smoothDamp(sim.cz, tz, sim.cvz, 0.30, dt); sim.cvz = SD.v;
+  const k = 1 - Math.exp(-dt * 6);
+  sim.tiltZ += (clamp(-sim.cvx * 0.05, -0.45, 0.45) - sim.tiltZ) * k;
+  sim.tiltX += (clamp(-sim.cvy * 0.03, -0.35, 0.35) - sim.tiltX) * k;
+  sim.handSpeed += (Math.sqrt(sim.cvx * sim.cvx + sim.cvy * sim.cvy) - sim.handSpeed) * (1 - Math.exp(-dt * 5));
+  sim.turb = clamp(sim.handSpeed * 0.22, 0, 1.2);
+}
+function updateVisuals(dt) {
+  const P = FORM_PARAM[sim.form], k1 = 1 - Math.exp(-dt * 2.5);
+  sim.kG += (P.k - sim.kG) * k1; sim.glowG += (P.glow - sim.glowG) * k1; sim.spinG += (P.spin - sim.spinG) * k1;
+  sim.follow += (P.follow - sim.follow) * k1; sim.halo += (P.halo - sim.halo) * k1;
+  sim.tint += ((sim.form === FORM.HEART ? 1 : 0) - sim.tint) * (1 - Math.exp(-dt * 3.2));
+  SHARED.uTintMix.value = sim.tint;
+  SHARED.uGlowColor.value.copy(COL.glowT).lerp(COL.RED, sim.tint);
+  const t = sim.t, cx = sim.cx * sim.follow, cy = sim.cy * sim.follow;
+  lights.p1.position.set(cx + Math.cos(t * 0.6) * 9, cy + Math.sin(t * 0.45) * 5, Math.sin(t * 0.6) * 9 + 5);
+  lights.p2.position.set(cx + Math.cos(t * 0.5 + 2.1) * 10, cy + 4 * Math.sin(t * 0.37 + 1), Math.sin(t * 0.5 + 2.1) * 8 + 4);
+  lights.p3.position.set(cx + Math.cos(t * 0.4 + 4.0) * 8, cy - 4 + 2 * Math.sin(t * 0.3), 6 + Math.sin(t * 0.4 + 4.0) * 4);
+  lights.p1.color.copy(COL.p1).lerp(COL.RED, sim.tint * 0.85);
+  lights.p2.color.copy(COL.p2).lerp(COL.GOLD, sim.tint * 0.8);
+  lights.p3.color.copy(COL.p3).lerp(COL.RED, sim.tint * 0.6);
+  haloSprite.position.set(cx, cy, -1);
+  haloSprite.material.opacity = sim.halo * (sim.form === FORM.HEART ? 0.75 + 0.25 * heartBeat(t) : 1);
+  haloSprite.material.color.copy(COL.glowT).lerp(COL.RED, sim.tint);
+  const s = (sim.form === FORM.HEART ? 9 : 11) + 1.2 * Math.sin(t * 0.8);
+  haloSprite.scale.set(s, s, 1);
+  if (dust) { dust.rotation.y = t * 0.02; dust.position.y = Math.sin(t * 0.1) * 0.3; }
+}
 
-      const ts = Math.max(Math.round(now), lastTimestampSent + 1);
-      lastTimestampSent = ts;
+/* ================================================================
+   11. PERFORMANCE MANAGEMENT (adaptive density, then pixel ratio)
+   ================================================================ */
+function perfTick(dt, now) {
+  if (document.hidden) return;
+  perf.frames++; perf.acc += dt;
+  if (perf.acc < 1.5) return;
+  perf.fps = perf.frames / perf.acc; perf.frames = 0; perf.acc = 0;
+  if (state.qualitySetting !== 'auto' || now < perf.warmUntil) { perf.low = 0; return; }
+  if (perf.fps < 38) { if (++perf.low >= 2) { perf.low = 0; degrade(); } } else perf.low = 0;
+}
+function degrade() {
+  if (perf.scale > 0.5) { perf.scale = Math.max(0.5, perf.scale * 0.82); applyCounts(); }
+  else if (dprScale > 0.7) { dprScale = Math.max(0.7, dprScale - 0.15); resize(); }
+}
 
-      try {
-        const res = handLandmarker.detectForVideo(videoEl, ts);
-        if (res.landmarks && res.landmarks.length > 0) {
-          lastHandSeenTime = now;
-          const lm = res.landmarks[0];
-          const detected = detectHandGesture(lm, now);
-          commitDetectedMode(detected.mode, detected.hasGesture);
+let rafId = 0, lastNow = 0, lastHud = 0;
+function frame(now) {
+  rafId = requestAnimationFrame(frame);          // exactly one loop; startLoop() guards against duplicates
+  let dt = (now - lastNow) / 1000; lastNow = now;
+  if (!(dt > 0)) dt = 1 / 60;
+  dt = Math.min(dt, 1 / 20);
+  handTracker.tick(now);
+  applyGestureLogic(now);
+  updateControl(dt);
+  updateVisuals(dt);
+  stepParticles(dt);
+  renderer.render(scene, camera);
+  perfTick(dt, now);
+  if (now - lastHud > 120) { lastHud = now; updateHud(); }
+}
+function startLoop() { if (rafId) return; lastNow = performance.now(); rafId = requestAnimationFrame(frame); }
+function stopLoop() { if (rafId) cancelAnimationFrame(rafId); rafId = 0; }
 
-          const mx = (0.5 - lm[9].x) * bounds.width * 0.85;
-          const my = (0.5 - lm[9].y) * bounds.height * 0.8;
-          target.set(mx, my, 0);
-
-          statusText.textContent = detected.info;
-        } else {
-          // If no hand is visible for > 350ms, return to slow free random drift
-          if (now - lastHandSeenTime > 350) {
-            commitDetectedMode('IDLE', false);
-            statusText.textContent = 'Koi gesture nahi — slow free movement';
-          }
-        }
-      } catch (e) {}
+/* ================================================================
+   BOOT + LIFECYCLE
+   ================================================================ */
+function boot() {
+  state.quality = detectQuality();
+  initRenderer();
+  initLights();
+  initAtmosphere();
+  resize();
+  handTracker.baseInterval = 1000 / QUALITY[state.quality].handHz;
+  buildParticleSystem(QUALITY[state.quality].count);
+  applyTheme(state.theme);
+  initUI();
+  perf.warmUntil = performance.now() + 5000;
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stopLoop(); });
+  canvas.addEventListener('webglcontextrestored', () => { buildEnvironment(THEMES[state.theme]); startLoop(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { stopLoop(); return; }
+    startLoop();
+    if (cam.state === 'on') {
+      const tr = cam.stream && cam.stream.getVideoTracks()[0];
+      if (!tr || tr.readyState !== 'live') { stopCamera('Camera paused'); startCamera(); }
+      else cam.video.play().catch(() => {});
     }
-
-    // ==========================================
-    // 6. MAIN REAL NANO-PARTICLE ANIMATION LOOP
-    // ==========================================
-    const dummy = new THREE.Object3D();
-    const clock = new THREE.Clock();
-
-    function animate(now) {
-      requestAnimationFrame(animate);
-      runHandDetection(now);
-
-      const t = clock.getElapsedTime();
-
-      // Smoothly transition speed: slow (0.25) when no gesture, normal (1.0) when gesture active
-      const targetSpeed = gestureActive ? 1.0 : 0.25;
-      speedMultiplier += (targetSpeed - speedMultiplier) * 0.08;
-
-      smoothTarget.lerp(target, gestureActive ? 0.14 : 0.025);
-
-      const tx = smoothTarget.x;
-      const ty = smoothTarget.y;
-      const scaleFactor = Math.max(0.55, Math.min(1.0, bounds.minDim / 18));
-
-      const beat = 1.0 + Math.pow(Math.max(0, Math.sin(t * 3.8)), 4) * 0.12;
-
-      for (let i = 0; i < PARTICLE_COUNT; i++) {
-        const a = seedA[i];
-        const b = seedB[i];
-        const c = seedC[i];
-        const idxRatio = i / PARTICLE_COUNT;
-
-        let gx = 0, gy = 0, gz = 0;
-        let pull = 0.05;
-        let damp = 0.86;
-
-        if (!gestureActive || currentMode === 'IDLE') {
-          // No gesture -> slow, organic random free movement across 3D space
-          const slowT = t * 0.22;
-          gx = driftX[i] + Math.sin(slowT + a) * 2.6;
-          gy = driftY[i] + Math.cos(slowT * 0.85 + b * 6.28) * 2.2;
-          gz = driftZ[i] + Math.sin(slowT * 0.7 + c * 6.28) * 2.5;
-
-          // Subtle shifting metallic sheen (silver-cyan-gold)
-          const hue = (t * 0.04 + idxRatio * 0.65) % 1;
-          tempColor.setHSL(hue, 0.55, 0.56);
-
-          pull = 0.012;
-          damp = 0.92;
-        } else if (currentMode === 'WAVE') {
-          // Flowing 3D ocean/energy wave driven by hand wave gesture
-          const xNorm = ((i % 120) / 120 - 0.5) * bounds.width * 0.95;
-          const layer = (b - 0.5) * 4.5;
-          const wavePhase = xNorm * 0.34 - t * 3.6 + c * 2.2;
-          gx = tx * 0.45 + xNorm;
-          gy = ty * 0.45 + Math.sin(wavePhase) * 2.6 * scaleFactor + layer * 0.65;
-          gz = Math.cos(wavePhase * 0.85 + a) * 3.6 + (c - 0.5) * 2.0;
-
-          const hue = (t * 0.18 + ((xNorm / bounds.width) + 0.5) * 0.7 + c * 0.1) % 1;
-          tempColor.setHSL(hue, 0.92, 0.58);
-
-          pull = 0.082;
-          damp = 0.83;
-        } else if (currentMode === 'HEART_FORM') {
-          // 3D Red Heart formed by real metallic nano-shards
-          const theta = a;
-          const fill = 0.32 + Math.pow(b, 0.42) * 0.68;
-          const hx = 16 * Math.pow(Math.sin(theta), 3);
-          const hy = 13 * Math.cos(theta) - 5 * Math.cos(2 * theta) - 2 * Math.cos(3 * theta) - Math.cos(4 * theta);
-          const s = 0.34 * scaleFactor * fill * beat;
-
-          gx = tx + hx * s + Math.sin(t * 2.4 + c * 10) * 0.1;
-          gy = ty + (hy + 1.5) * s + Math.cos(t * 2.4 + c * 10) * 0.1;
-          gz = (c - 0.5) * 3.4 * (1.15 - fill * 0.55);
-
-          // Rich crimson / fiery red metallic tones
-          const redHue = (0.965 + Math.sin(t * 1.4 + b * 2.5) * 0.035 + 1) % 1;
-          const light = 0.45 + (1 - fill) * 0.15 + Math.sin(t * 4 + c * 6) * 0.05;
-          tempColor.setHSL(redHue, 0.98, Math.min(0.66, Math.max(0.38, light)));
-
-          pull = 0.092;
-          damp = 0.82;
-        } else if (currentMode === 'BURST') {
-          // Nova Core sphere with shifting metallic colors
-          const phi = Math.acos(2 * b - 1);
-          const theta = a + t * (0.95 + c * 0.45);
-          const r = (2.8 + Math.sin(t * 2.5 + c * 6) * 1.2 + c * 4.2) * scaleFactor;
-          gx = tx + r * Math.sin(phi) * Math.cos(theta);
-          gy = ty + r * Math.sin(phi) * Math.sin(theta);
-          gz = r * Math.cos(phi);
-
-          const hue = (t * 0.18 + idxRatio * 0.6 + c * 0.15) % 1;
-          tempColor.setHSL(hue, 0.92, 0.58);
-
-          pull = 0.075;
-          damp = 0.84;
-        } else {
-          // STORM: swirling metallic vortex
-          const spin = a * 2 + t * 3.4 + idxRatio * 12;
-          const rad = (1.2 + Math.pow(b, 0.8) * 5.2) * scaleFactor;
-          gx = tx + Math.cos(spin) * rad;
-          gy = ty + Math.sin(spin * 0.75) * rad * 1.15;
-          gz = Math.sin(spin) * rad;
-
-          const hue = (t * 0.22 + b * 0.45) % 1;
-          tempColor.setHSL(hue, 0.9, 0.56);
-
-          pull = 0.088;
-          damp = 0.81;
-        }
-
-        const stepScale = 0.35 + speedMultiplier * 0.65;
-        velX[i] = (velX[i] + (gx - posX[i]) * pull * stepScale) * damp;
-        velY[i] = (velY[i] + (gy - posY[i]) * pull * stepScale) * damp;
-        velZ[i] = (velZ[i] + (gz - posZ[i]) * pull * stepScale) * damp;
-
-        posX[i] += velX[i];
-        posY[i] += velY[i];
-        posZ[i] += velZ[i];
-
-        // Tumble 3D metallic shards slowly when idle, faster when gesture is active
-        const spinRate = (0.012 + b * 0.025) * speedMultiplier;
-        rotX[i] += spinRate * 1.2;
-        rotY[i] += spinRate * 1.6;
-        rotZ[i] += spinRate * 0.8;
-
-        dummy.position.set(posX[i], posY[i], posZ[i]);
-        dummy.rotation.set(rotX[i], rotY[i], rotZ[i]);
-        const sc = baseScale[i] * scaleFactor;
-        dummy.scale.set(sc, sc, sc);
-        dummy.updateMatrix();
-
-        nanoMesh.setMatrixAt(i, dummy.matrix);
-        nanoMesh.setColorAt(i, tempColor);
-      }
-
-      nanoMesh.instanceMatrix.needsUpdate = true;
-      if (nanoMesh.instanceColor) nanoMesh.instanceColor.needsUpdate = true;
-      dustPoints.rotation.y = t * 0.015 * speedMultiplier;
-
-      renderer.render(scene, camera);
-    }
-
-    requestAnimationFrame(animate);
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      bounds = getVisibleBounds();
-    });
-  </script>
+  });
+  window.addEventListener('pagehide', () => { stopCamera(); stopLoop(); handTracker.close(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) startLoop(); });
+  startLoop();
+}
+boot();
+</script>
 </body>
 </html>
