@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ten Thousand Flying Swords - Hand Control</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #02050a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #e8fff4;
+      touch-action: none;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #hud-top {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      width: 92%;
+    }
+    #mode-badge {
+      background: rgba(4, 18, 14, 0.78);
+      border: 1px solid rgba(72, 255, 168, 0.45);
+      backdrop-filter: blur(8px);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #9effc8;
+      box-shadow: 0 0 18px rgba(0, 255, 136, 0.22);
+      text-align: center;
+    }
+    #status-text {
+      font-size: 11px;
+      color: rgba(220, 250, 235, 0.9);
+      background: rgba(0, 0, 0, 0.48);
+      padding: 4px 10px;
+      border-radius: 8px;
+      text-align: center;
+      max-width: 92vw;
+    }
+    /* Mini camera box with live skeleton overlay */
+    #cam-box {
+      position: fixed;
+      top: 78px;
+      right: 12px;
+      width: 112px;
+      height: 148px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1.5px solid rgba(100, 255, 170, 0.55);
+      background: #000;
+      z-index: 25;
+      display: none;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+    }
+    #webcam, #hand-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+    #hand-overlay {
+      pointer-events: none;
+    }
+    #controls {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 94%;
+      max-width: 460px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button {
+      background: rgba(8, 22, 18, 0.82);
+      color: #d8ffeb;
+      border: 1px solid rgba(80, 255, 165, 0.35);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.2s ease;
+    }
+    button:active { transform: scale(0.95); }
+    button.active {
+      background: rgba(20, 180, 105, 0.38);
+      border-color: #6effb5;
+      color: #fff;
+      box-shadow: 0 0 14px rgba(55, 255, 150, 0.38);
+    }
+    #cam-btn {
+      background: linear-gradient(135deg, #00b86b, #d4af37);
+      color: #04110b;
+      border: none;
+      padding: 10px 20px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 999px;
+      box-shadow: 0 0 20px rgba(0, 220, 120, 0.45);
+    }
+    #cam-btn:disabled {
+      opacity: 0.65;
+    }
+    #cam-btn.running {
+      background: rgba(210, 50, 50, 0.88);
+      color: #fff;
+      box-shadow: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div id="hud-top">
+    <div id="mode-badge">Mode: Flowing Stream</div>
+    <div id="status-text">Touch ya "Start Hand Camera" tap karo</div>
+  </div>
+
+  <div id="cam-box">
+    <video id="webcam" playsinline autoplay muted></video>
+    <canvas id="hand-overlay"></canvas>
+  </div>
+
+  <div id="controls">
+    <button id="cam-btn">Start Hand Camera</button>
+    <div class="btn-row">
+      <button class="mode-btn active" data-mode="STREAM">Stream</button>
+      <button class="mode-btn" data-mode="PALM">Lotus</button>
+      <button class="mode-btn" data-mode="FIST">Vortex</button>
+      <button class="mode-btn" data-mode="RAIN">Sky Rain</button>
+    </div>
+  </div>
+
+  <!-- Three.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    // ==========================================
+    // 1. SCENE & RENDERER SETUP
+    // ==========================================
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const SWORD_COUNT = isMobile ? 1400 : 3000;
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x02060c, 0.014);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(0, 0, 26);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.setClearColor(0x02050a, 1);
+    container.appendChild(renderer.domElement);
+
+    function getVisibleBounds() {
+      const vFov = THREE.MathUtils.degToRad(camera.fov);
+      const height = 2 * Math.tan(vFov / 2) * camera.position.z;
+      const width = height * camera.aspect;
+      return { width, height, minDim: Math.min(width, height) };
+    }
+    let bounds = getVisibleBounds();
+
+    // ==========================================
+    // 2. CUSTOM 3D SWORD GEOMETRY
+    // ==========================================
+    function createSwordGeometry() {
+      const verts = [];
+      function pushTri(a, b, c) {
+        verts.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+      }
+      function pushQuad(a, b, c, d) {
+        pushTri(a, b, c);
+        pushTri(a, c, d);
+      }
+      function pushBox(x, y, z, w, h, d) {
+        const hw = w / 2, hh = h / 2, hd = d / 2;
+        const x0 = x - hw, x1 = x + hw;
+        const y0 = y - hh, y1 = y + hh;
+        const z0 = z - hd, z1 = z + hd;
+        pushQuad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]);
+        pushQuad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]);
+        pushQuad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]);
+        pushQuad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]);
+      }
+
+      pushBox(0, 0.24, 0, 0.065, 0.68, 0.018);
+      const tip = [0, 0.88, 0];
+      const b1 = [-0.0325, 0.58, 0.009], b2 = [0.0325, 0.58, 0.009];
+      const b3 = [0.0325, 0.58, -0.009], b4 = [-0.0325, 0.58, -0.009];
+      pushTri(b1, b2, tip);
+      pushTri(b2, b3, tip);
+      pushTri(b3, b4, tip);
+      pushTri(b4, b1, tip);
+
+      pushBox(0, -0.11, 0, 0.26, 0.045, 0.035);
+      pushBox(0, -0.24, 0, 0.038, 0.22, 0.03);
+
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    const swordMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.88,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const swordsMesh = new THREE.InstancedMesh(createSwordGeometry(), swordMat, SWORD_COUNT);
+    scene.add(swordsMesh);
+
+    // ==========================================
+    // 3. GOLDEN MAGIC CIRCLE
+    // ==========================================
+    function createMagicCircleTexture() {
+      const size = 512;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      const cx = size / 2, cy = size / 2;
+
+      const grad = ctx.createRadialGradient(cx, cy, 90, cx, cy, 245);
+      grad.addColorStop(0, 'rgba(255, 215, 110, 0.0)');
+      grad.addColorStop(0.75, 'rgba(255, 210, 90, 0.16)');
+      grad.addColorStop(0.92, 'rgba(255, 240, 170, 0.55)');
+      grad.addColorStop(1, 'rgba(255, 200, 60, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.strokeStyle = '#ffe58f';
+      ctx.shadowColor = '#ffbb33';
+      ctx.shadowBlur = 14;
+
+      [230, 215, 170, 158, 95].forEach((r, idx) => {
+        ctx.lineWidth = idx < 2 ? 4 : 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      ctx.lineWidth = 2;
+      for (let k = 0; k < 2; k++) {
+        ctx.beginPath();
+        const offset = (k * Math.PI) / 4;
+        for (let i = 0; i <= 4; i++) {
+          const ang = offset + (i * Math.PI) / 2;
+          const x = cx + Math.cos(ang) * 215;
+          const y = cy + Math.sin(ang) * 215;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      for (let i = 0; i < 36; i++) {
+        const ang = (i / 36) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * 172, cy + Math.sin(ang) * 172);
+        ctx.lineTo(cx + Math.cos(ang) * 212, cy + Math.sin(ang) * 212);
+        ctx.stroke();
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    const circleMat = new THREE.MeshBasicMaterial({
+      map: createMagicCircleTexture(),
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const magicCircle = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), circleMat);
+    magicCircle.rotation.x = Math.PI / 2.25;
+    magicCircle.position.set(0, 9, -2);
+    scene.add(magicCircle);
+
+    // ==========================================
+    // 4. STARFIELD
+    // ==========================================
+    const starCount = 360;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 80;
+      starPos[i * 3 + 1] = (Math.random() - 0.5) * 70;
+      starPos[i * 3 + 2] = -15 - Math.random() * 45;
+    }
+    const starGeom = new THREE.BufferGeometry();
+    starGeom.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const stars = new THREE.Points(
+      starGeom,
+      new THREE.PointsMaterial({ color: 0x88ffd0, size: 0.16, transparent: true, opacity: 0.55 })
+    );
+    scene.add(stars);
+
+    // ==========================================
+    // 5. SWORD ARRAYS & COLORS
+    // ==========================================
+    const posX = new Float32Array(SWORD_COUNT);
+    const posY = new Float32Array(SWORD_COUNT);
+    const posZ = new Float32Array(SWORD_COUNT);
+    const velX = new Float32Array(SWORD_COUNT);
+    const velY = new Float32Array(SWORD_COUNT);
+    const velZ = new Float32Array(SWORD_COUNT);
+    const seedA = new Float32Array(SWORD_COUNT);
+    const seedB = new Float32Array(SWORD_COUNT);
+    const scales = new Float32Array(SWORD_COUNT);
+
+    const palette = [
+      new THREE.Color('#00ff99'),
+      new THREE.Color('#4dff88'),
+      new THREE.Color('#aaff44'),
+      new THREE.Color('#ffe066'),
+      new THREE.Color('#00e6aa')
+    ];
+
+    for (let i = 0; i < SWORD_COUNT; i++) {
+      posX[i] = (Math.random() - 0.5) * bounds.width;
+      posY[i] = (Math.random() - 0.5) * bounds.height;
+      posZ[i] = (Math.random() - 0.5) * 12;
+      seedA[i] = Math.random() * Math.PI * 2;
+      seedB[i] = Math.random();
+      scales[i] = 0.65 + Math.random() * 0.85;
+      swordsMesh.setColorAt(i, palette[Math.floor(Math.random() * palette.length)]);
+    }
+    swordsMesh.instanceColor.needsUpdate = true;
+
+    // ==========================================
+    // 6. STATE & TOUCH FALLBACK
+    // ==========================================
+    let currentMode = 'STREAM';
+    const target = new THREE.Vector3(0, 0, 0);
+    const smoothTarget = new THREE.Vector3(0, 0, 0);
+
+    const modeBadge = document.getElementById('mode-badge');
+    const statusText = document.getElementById('status-text');
+    const modeButtons = document.querySelectorAll('.mode-btn');
+
+    const modeLabels = {
+      STREAM: 'Mode: Flowing Stream (1 Finger)',
+      PALM: 'Mode: Lotus Burst (Open Palm)',
+      FIST: 'Mode: Swarm Vortex (Closed Fist)',
+      RAIN: 'Mode: Sky Rain (2 Fingers / Horns)'
+    };
+
+    function setMode(mode) {
+      if (currentMode === mode) return;
+      currentMode = mode;
+      modeBadge.textContent = modeLabels[mode];
+      modeButtons.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+      });
+    }
+
+    modeButtons.forEach(btn => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    function updatePointer(clientX, clientY) {
+      const nx = (clientX / window.innerWidth) - 0.5;
+      const ny = 0.5 - (clientY / window.innerHeight);
+      target.set(nx * bounds.width * 0.9, ny * bounds.height * 0.9, 0);
+    }
+
+    let cameraActive = false;
+    window.addEventListener('pointermove', (e) => {
+      if (!cameraActive && e.target.tagName !== 'BUTTON') updatePointer(e.clientX, e.clientY);
+    });
+    window.addEventListener('touchmove', (e) => {
+      if (!cameraActive && e.touches.length > 0 && e.target.tagName !== 'BUTTON') {
+        updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+
+    // ==========================================
+    // 7. MODERN MEDIAPIPE HANDLANDMARKER (FIXED)
+    // ==========================================
+    const camBtn = document.getElementById('cam-btn');
+    const camBox = document.getElementById('cam-box');
+    const videoEl = document.getElementById('webcam');
+    const overlayCanvas = document.getElementById('hand-overlay');
+    const overlayCtx = overlayCanvas.getContext('2d');
+
+    let mediaStream = null;
+    let handLandmarker = null;
+    let lastVideoTime = -1;
+    let lastDetectTime = 0;
+    let lastTimestampSent = 0;
+
+    // Debounce gesture switching so it doesn't flicker
+    let pendingGesture = 'STREAM';
+    let gestureStreak = 0;
+
+    const HAND_CONNECTIONS = [
+      [0,1],[1,2],[2,3],[3,4],
+      [0,5],[5,6],[6,7],[7,8],
+      [5,9],[9,10],[10,11],[11,12],
+      [9,13],[13,14],[14,15],[15,16],
+      [13,17],[17,18],[18,19],[19,20],[0,17]
+    ];
+
+    function dist2D(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    function detectGesture(lm) {
+      const wrist = lm[0];
+      const indexUp  = dist2D(wrist, lm[8])  > dist2D(wrist, lm[6])  * 1.07 && dist2D(wrist, lm[8])  > dist2D(wrist, lm[5])  * 1.18;
+      const middleUp = dist2D(wrist, lm[12]) > dist2D(wrist, lm[10]) * 1.07 && dist2D(wrist, lm[12]) > dist2D(wrist, lm[9])  * 1.18;
+      const ringUp   = dist2D(wrist, lm[16]) > dist2D(wrist, lm[14]) * 1.07 && dist2D(wrist, lm[16]) > dist2D(wrist, lm[13]) * 1.18;
+      const pinkyUp  = dist2D(wrist, lm[20]) > dist2D(wrist, lm[18]) * 1.07 && dist2D(wrist, lm[20]) > dist2D(wrist, lm[17]) * 1.18;
+
+      const upCount = [indexUp, middleUp, ringUp, pinkyUp].filter(Boolean).length;
+
+      let gesture = 'STREAM';
+      if (upCount === 0) {
+        gesture = 'FIST';
+      } else if (upCount >= 4) {
+        gesture = 'PALM';
+      } else if ((indexUp && middleUp && !ringUp && !pinkyUp) || (indexUp && pinkyUp && !middleUp && !ringUp)) {
+        gesture = 'RAIN';
+      } else {
+        gesture = 'STREAM';
+      }
+      return { gesture, upCount };
+    }
+
+    function drawHandSkeleton(lm) {
+      if (!videoEl.videoWidth) return;
+      if (overlayCanvas.width !== videoEl.videoWidth || overlayCanvas.height !== videoEl.videoHeight) {
+        overlayCanvas.width = videoEl.videoWidth;
+        overlayCanvas.height = videoEl.videoHeight;
+      }
+      const w = overlayCanvas.width;
+      const h = overlayCanvas.height;
+      overlayCtx.clearRect(0, 0, w, h);
+
+      if (!lm) return;
+
+      // Draw bones
+      overlayCtx.strokeStyle = '#00ff99';
+      overlayCtx.lineWidth = 3;
+      for (const [a, b] of HAND_CONNECTIONS) {
+        overlayCtx.beginPath();
+        overlayCtx.moveTo(lm[a].x * w, lm[a].y * h);
+        overlayCtx.lineTo(lm[b].x * w, lm[b].y * h);
+        overlayCtx.stroke();
+      }
+      // Draw joints
+      overlayCtx.fillStyle = '#ffe066';
+      for (let i = 0; i < lm.length; i++) {
+        overlayCtx.beginPath();
+        overlayCtx.arc(lm[i].x * w, lm[i].y * h, 4, 0, Math.PI * 2);
+        overlayCtx.fill();
+      }
+    }
+
+    async function loadHandModel() {
+      if (handLandmarker) return handLandmarker;
+
+      statusText.textContent = 'AI Hand model download ho raha hai (5-10 sec)...';
+      const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+      const { FilesetResolver, HandLandmarker } = vision;
+
+      const filesetResolver = await FilesetResolver.forVisionTasks(
+        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+      );
+
+      const modelUrl = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+
+      // Try GPU first; if phone WebGL conflicts with Three.js, auto-fallback to CPU
+      try {
+        handLandmarker = await HandLandmarker.createFromOptions(filesetResolver, {
+          baseOptions: { modelAssetPath: modelUrl, delegate: 'GPU' },
+          runningMode: 'VIDEO',
+          numHands: 1,
+          minHandDetectionConfidence: 0.45,
+          minHandPresenceConfidence: 0.45,
+          minTrackingConfidence: 0.45
+        });
+      } catch (gpuErr) {
+        statusText.textContent = 'CPU tracking mode start ho raha hai...';
+        handLandmarker = await HandLandmarker.createFromOptions(filesetResolver, {
+          baseOptions: { modelAssetPath: modelUrl, delegate: 'CPU' },
+          runningMode: 'VIDEO',
+          numHands: 1,
+          minHandDetectionConfidence: 0.45,
+          minHandPresenceConfidence: 0.45,
+          minTrackingConfidence: 0.45
+        });
+      }
+      return handLandmarker;
+    }
+
+    async function startCamera() {
+      if (!window.isSecureContext) {
+        statusText.textContent = 'Camera sirf HTTPS par chalta hai! GitHub Pages / Netlify link Chrome me kholo.';
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        statusText.textContent = 'Is browser me camera API blocked hai. Chrome use karo.';
+        return;
+      }
+
+      camBtn.disabled = true;
+      try {
+        statusText.textContent = 'Front camera on ho raha hai...';
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'user' },
+            width: { ideal: 320 },
+            height: { ideal: 240 }
+          },
+          audio: false
+        });
+
+        videoEl.srcObject = mediaStream;
+        videoEl.setAttribute('playsinline', '');
+        videoEl.muted = true;
+        await videoEl.play();
+
+        // Wait until video frame dimensions are actually ready
+        await new Promise((resolve) => {
+          if (videoEl.videoWidth > 0) return resolve();
+          videoEl.onloadedmetadata = () => resolve();
+        });
+
+        camBox.style.display = 'block';
+        await loadHandModel();
+
+        cameraActive = true;
+        lastVideoTime = -1;
+        camBtn.textContent = 'Stop Camera';
+        camBtn.classList.add('running');
+        statusText.textContent = 'Ready! Haath camera ke saamne lao (Fist / Palm / 2 Fingers)';
+      } catch (err) {
+        stopCamera();
+        statusText.textContent = 'Error: ' + (err.message || err.name || 'Camera/Model load fail');
+      } finally {
+        camBtn.disabled = false;
+      }
+    }
+
+    function stopCamera() {
+      cameraActive = false;
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+      }
+      videoEl.srcObject = null;
+      overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+      camBox.style.display = 'none';
+      camBtn.textContent = 'Start Hand Camera';
+      camBtn.classList.remove('running');
+      statusText.textContent = 'Camera band hai — Touch Mode active hai';
+    }
+
+    camBtn.addEventListener('click', () => {
+      if (cameraActive) stopCamera();
+      else startCamera();
+    });
+
+    function runHandDetection(now) {
+      if (!cameraActive || !handLandmarker) return;
+      if (videoEl.readyState < 2 || videoEl.videoWidth === 0) return;
+      if (videoEl.currentTime === lastVideoTime || (now - lastDetectTime) < 48) return;
+
+      lastVideoTime = videoEl.currentTime;
+      lastDetectTime = now;
+
+      const ts = Math.max(Math.round(now), lastTimestampSent + 1);
+      lastTimestampSent = ts;
+
+      try {
+        const res = handLandmarker.detectForVideo(videoEl, ts);
+        if (res.landmarks && res.landmarks.length > 0) {
+          const lm = res.landmarks[0];
+          drawHandSkeleton(lm);
+
+          const { gesture, upCount } = detectGesture(lm);
+          if (gesture === pendingGesture) {
+            gestureStreak++;
+            if (gestureStreak >= 2) setMode(gesture);
+          } else {
+            pendingGesture = gesture;
+            gestureStreak = 1;
+          }
+
+          // Use index fingertip for STREAM, palm center for other formations
+          const anchor = (currentMode === 'STREAM') ? lm[8] : lm[9];
+          const mx = (0.5 - anchor.x) * bounds.width * 0.95;
+          const my = (0.5 - anchor.y) * bounds.height * 0.85;
+          target.set(mx, my, 0);
+
+          statusText.textContent = `Hand Locked | Fingers: ${upCount} | ${currentMode}`;
+        } else {
+          drawHandSkeleton(null);
+          statusText.textContent = 'Haath camera ke saamne lao (roshni acchi rakho)...';
+        }
+      } catch (e) {
+        statusText.textContent = 'Tracking retry: ' + e.message;
+      }
+    }
+
+    // ==========================================
+    // 8. MAIN ANIMATION LOOP
+    // ==========================================
+    const dummy = new THREE.Object3D();
+    const upVec = new THREE.Vector3(0, 1, 0);
+    const dirVec = new THREE.Vector3();
+    const clock = new THREE.Clock();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      runHandDetection(now);
+
+      const t = clock.getElapsedTime();
+      smoothTarget.lerp(target, 0.16);
+
+      const scaleFactor = Math.max(0.55, Math.min(1.0, bounds.minDim / 18));
+
+      // Magic circle for Sky Rain
+      const showCircle = currentMode === 'RAIN';
+      circleMat.opacity += ((showCircle ? 0.92 : 0) - circleMat.opacity) * 0.08;
+      magicCircle.visible = circleMat.opacity > 0.01;
+      if (magicCircle.visible) {
+        magicCircle.scale.setScalar(scaleFactor);
+        magicCircle.rotation.z = t * 0.55;
+        magicCircle.position.x = smoothTarget.x * 0.5;
+        magicCircle.position.y = Math.min(bounds.height * 0.36, smoothTarget.y + 7.5);
+      }
+
+      const tx = smoothTarget.x;
+      const ty = smoothTarget.y;
+
+      for (let i = 0; i < SWORD_COUNT; i++) {
+        const a = seedA[i];
+        const b = seedB[i];
+        let gx = 0, gy = 0, gz = 0;
+        let pull = 0.055;
+        let damp = 0.86;
+
+        if (currentMode === 'PALM') {
+          const radius = (2.4 + Math.pow(b, 0.7) * 7.8) * scaleFactor;
+          const angle = a + t * (0.45 + b * 0.35);
+          gx = tx + Math.cos(angle) * radius;
+          gy = ty + Math.sin(angle) * radius;
+          gz = Math.sin(angle * 3 + t * 2) * 2.0 - b * 2.2;
+          pull = 0.068;
+          damp = 0.84;
+        } else if (currentMode === 'FIST') {
+          const ribbon = (i / SWORD_COUNT) * Math.PI * 4 + t * 2.3;
+          const rad = (1.3 + b * 2.9) * scaleFactor;
+          gx = tx + Math.cos(ribbon) * rad + Math.sin(t * 2 + b * 6) * 1.1;
+          gy = ty + Math.sin(ribbon * 0.7) * (rad * 1.25);
+          gz = Math.sin(ribbon) * rad;
+          pull = 0.088;
+          damp = 0.82;
+        } else if (currentMode === 'RAIN') {
+          const spreadR = (1.4 + Math.sqrt(b) * 9.5) * scaleFactor;
+          const ang = a + t * 0.12;
+          gx = tx * 0.5 + Math.cos(ang) * spreadR;
+          const fallCycle = ((b * 28 - t * (6.5 + (i % 7) * 0.45)) % 28 + 28) % 28;
+          gy = fallCycle - 14;
+          gz = Math.sin(ang) * spreadR * 0.65 - 2;
+          if (Math.abs(gy - posY[i]) > 14) {
+            posY[i] = gy;
+            velY[i] = -0.35;
+          }
+          pull = 0.08;
+          damp = 0.82;
+        } else {
+          const idxRatio = i / SWORD_COUNT;
+          const wave = (idxRatio * 12 - 6) * scaleFactor;
+          gx = tx + wave * 1.55 + Math.cos(t * 1.8 + a) * 1.4;
+          gy = ty + Math.sin(wave * 0.6 - t * 2.6) * 2.4 + (b - 0.5) * 3.6;
+          gz = Math.cos(wave * 0.5 - t * 2.0) * 3.8 + (b - 0.5) * 2.8;
+          pull = 0.045 + (1 - idxRatio) * 0.045;
+          damp = 0.86;
+        }
+
+        velX[i] = (velX[i] + (gx - posX[i]) * pull) * damp;
+        velY[i] = (velY[i] + (gy - posY[i]) * pull) * damp;
+        velZ[i] = (velZ[i] + (gz - posZ[i]) * pull) * damp;
+
+        posX[i] += velX[i];
+        posY[i] += velY[i];
+        posZ[i] += velZ[i];
+
+        dummy.position.set(posX[i], posY[i], posZ[i]);
+
+        if (currentMode === 'RAIN') {
+          dirVec.set(0, -1, 0);
+        } else if (currentMode === 'PALM') {
+          dirVec.set(posX[i] - tx, posY[i] - ty, posZ[i] * 0.3);
+        } else {
+          dirVec.set(velX[i], velY[i], velZ[i]);
+        }
+
+        if (dirVec.lengthSq() > 0.00005) {
+          dirVec.normalize();
+          dummy.quaternion.setFromUnitVectors(upVec, dirVec);
+        }
+
+        const s = scales[i];
+        dummy.scale.set(s, s, s);
+        dummy.updateMatrix();
+        swordsMesh.setMatrixAt(i, dummy.matrix);
+      }
+
+      swordsMesh.instanceMatrix.needsUpdate = true;
+      stars.rotation.y = t * 0.025;
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      bounds = getVisibleBounds();
+    });
+  </script>
+</body>
+</html>
